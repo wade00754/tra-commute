@@ -4,7 +4,13 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8082:8080"
+    volumes:
+      - timetable-data:/data
     environment:
+      TDX_CACHE_DIR: /data/timetables
       DEMO: ${DEMO:-0}
       TDX_CLIENT_ID: ${TDX_CLIENT_ID:-}
       TDX_CLIENT_SECRET: ${TDX_CLIENT_SECRET:-}
+
+volumes:
+  timetable-data:

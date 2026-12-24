@@ -4,7 +4,10 @@ COPY go.mod *.go index.html favicon.svg ./
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /tra-commute .
 
+RUN mkdir -p /data/timetables
+
 FROM scratch
+COPY --from=build --chown=65534:65534 /data /data
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /tra-commute /app/tra-commute
 USER 65534:65534

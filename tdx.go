@@ -125,16 +125,15 @@ func parse(data timetable) ([]leg, error) {
 	return rows, nil
 }
 
-type cached struct {
-	until time.Time
-	legs  []leg
-}
 type tdx struct {
 	base, id, secret, token string
 	client                  *http.Client
 	mu                      sync.Mutex
+	board                   liveBoard
+	retryAt                 time.Time
 	expiry                  time.Time
-	cache                   map[string]cached
+	cache                   map[string][]leg
+	cacheDir                string
 }
 
 func (t *tdx) fetch(req *http.Request, out any) error {
@@ -151,19 +150,37 @@ func (t *tdx) fetch(req *http.Request, out any) error {
 func (t *tdx) daily(ctx context.Context, day time.Time) ([]leg, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	key := day.Format(time.DateOnly)
-	now := time.Now()
-	if c := t.cache[key]; now.Before(c.until) {
-		return c.legs, nil
+	key := day.In(taipei).Format(time.DateOnly)
+	if rows := t.cache[key]; rows != nil {
+		return rows, nil
 	}
+	t.prune(time.Now().In(taipei).Format(time.DateOnly))
+	if t.cache == nil {
+		t.cache = make(map[string][]leg)
+	}
+	if t.cacheDir != "" {
+		if rows := t.load(key); rows != nil {
+			t.cache[key] = rows
+			return rows, nil
+		}
+	}
+	rows, err := t.download(ctx, key)
+	if err == nil {
+		t.cache[key] = rows
+	}
+	return rows, err
+}
+
+func (t *tdx) request(ctx context.Context, path string, out any) error {
+	now := time.Now()
 	if t.id == "" || t.secret == "" {
-		return nil, errors.New("missing TDX credentials")
+		return errors.New("missing TDX credentials")
 	}
 	if !now.Before(t.expiry) {
 		form := url.Values{"grant_type": {"client_credentials"}, "client_id": {t.id}, "client_secret": {t.secret}}
 		req, err := http.NewRequestWithContext(ctx, "POST", t.base+"/auth/realms/TDXConnect/protocol/openid-connect/token", strings.NewReader(form.Encode()))
 		if err != nil {
-			return nil, err
+			return err
 		}
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		var auth struct {
@@ -171,35 +188,32 @@ func (t *tdx) daily(ctx context.Context, day time.Time) ([]leg, error) {
 			Expires     int    `json:"expires_in"`
 		}
 		if err := t.fetch(req, &auth); err != nil {
-			return nil, err
+			return err
 		}
 		if auth.AccessToken == "" {
-			return nil, errors.New("missing TDX token")
+			return errors.New("missing TDX token")
 		}
 		t.token = auth.AccessToken
 		t.expiry = now.Add(time.Duration(auth.Expires-60) * time.Second)
 	}
-	req, err := http.NewRequestWithContext(ctx, "GET", t.base+"/api/basic/v3/Rail/TRA/DailyTrainTimetable/TrainDate/"+key+"?$format=JSON", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", t.base+"/api/basic/v3/Rail/TRA/"+path, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+t.token)
+	return t.fetch(req, out)
+}
+func (t *tdx) download(ctx context.Context, key string) ([]leg, error) {
 	var data timetable
-	if err := t.fetch(req, &data); err != nil {
+	if err := t.request(ctx, "DailyTrainTimetable/TrainDate/"+key+"?$format=JSON", &data); err != nil {
 		return nil, err
 	}
 	rows, err := parse(data)
 	if err != nil {
 		return nil, err
 	}
-	if t.cache == nil {
-		t.cache = make(map[string]cached)
+	if t.cacheDir != "" {
+		t.save(key, data)
 	}
-	for k, c := range t.cache {
-		if now.After(c.until) {
-			delete(t.cache, k)
-		}
-	}
-	t.cache[key] = cached{now.Add(time.Hour), rows}
 	return rows, nil
 }

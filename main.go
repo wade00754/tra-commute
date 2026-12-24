@@ -60,9 +60,13 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a, b = b, a
 	}
 	var legs []leg
+	var board liveBoard
 	if s.demo {
 		legs = sample(a, b, start)
 	} else {
+		if day.Format(time.DateOnly) == now.Format(time.DateOnly) {
+			board = s.source.live(r.Context(), now)
+		}
 		for i := 0; i <= (start+searchMinutes)/1440; i++ {
 			rows, err := s.source.daily(r.Context(), day.AddDate(0, 0, i))
 			if err != nil {
@@ -71,18 +75,12 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				fmt.Fprint(w, `{"error":"無法取得 TDX 班表，請確認金鑰、API 額度與日期後再試。"}`)
 				return
 			}
-			for _, l := range rows {
-				l.Departure += i * 1440
-				l.Arrival += i * 1440
-				if l.Departure < start || l.Arrival > start+searchMinutes {
-					continue
-				}
-				legs = append(legs, l)
-			}
+			legs = appendDay(legs, rows, i, board.delays)
 		}
 	}
 	routes := search(legs, a, b, start, gap)
 	json.NewEncoder(w).Encode(map[string]any{
+		"live": board.day != "", "updated": board.updated,
 		"demo": s.demo, "routes": routes,
 		"early": earlyBoarding(legs, routes, a, start, gap),
 	})
@@ -109,6 +107,7 @@ func main() {
 		}
 		return
 	}
+	source.cacheDir = os.Getenv("TDX_CACHE_DIR")
 	srv := http.Server{Addr: ":8080", Handler: server{os.Getenv("DEMO") == "1", source}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }

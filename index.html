@@ -82,6 +82,10 @@ footer{padding-bottom:24px}a{color:#17677e}
  .meta .train{column-gap:3px;font-size:12px}
 }
 
+.dynamic{font-size:13px;color:#526a7a;grid-column:1/-1}
+.delay{color:#a43d12;font-weight:700}
+.ontime{color:#106c76}
+#refresh{padding:6px 10px;border-radius:8px;background:#dfe8ed;margin-left:6px;font-size:13px}
 </style>
 <aside><header><small>TRA　/　通勤時刻表</small><h1>竹壢快線</h1>
 <svg viewBox="0 0 360 124" aria-hidden="true">
@@ -122,10 +126,11 @@ footer{padding-bottom:24px}a{color:#17677e}
 <label>轉乘至少<b id="gapText" aria-hidden="true"></b><select id="gap"></select></label>
 </div>
 <div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢班次</button></div></form>
-<div id="status" role="status"></div><nav id="tabs" aria-label="篩選行程"></nav><section id="list"></section>
-<footer><p><a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 預定班表 · 3 小時內抵達 · 折返可能需另購票，座位不保證。</p></footer></main>
+<div class="dynamic"><span id="status" role="status"></span><button id="refresh" hidden>更新動態</button></div><nav id="tabs" aria-label="篩選行程"></nav><section id="list"></section>
+<footer><p><a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 班表 · 3 小時內抵達 · 依誤點推估時間，途中可能追回。無動態時採預定時間，請以車站公告為準 · 折返可能需另購票，座位不保證。</p></footer></main>
 <script>
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0')
+let live=false,updated=""
 let rev=localStorage.rev==='1', routes=[],early=[],mode=0,seq=0
 function clock(n){return (n>=1440?'次日 ':'')+pad(Math.floor(n/60)%24)+':'+pad(n%60)}
 function current(){
@@ -159,8 +164,13 @@ const number=r=>'<i class="number '+trainClass(r)+'">'+r.kind+r.no+'</i>'
 function train(r){
  return '<div class="train">'+number(r)+'<span>'+r.origin+' → '+r.terminal+'</span></div>'
 }
+function report(r){
+ if(!live)return ''
+ if(r.delay==null)return ' '+(r.d>=1440?'次日班表':'尚無動態')
+ return r.delay===0?' <span class="ontime">準點</span>':' <span class="delay">誤點 '+r.delay+' 分鐘</span> 原訂 '+clock(r.d-r.delay)+' → '+clock(r.e-r.delay)
+}
 function ride(r){
- return '<div class="ride"><span>'+clock(r.d)+' '+r.x+'</span> → <span>'+clock(r.e)+' '+r.y+'</span></div>'
+ return '<div class="ride"><span>'+clock(r.d)+' '+r.x+'</span> → <span>'+clock(r.e)+' '+r.y+'</span></div>'+(live?'<div class="dynamic">'+report(r)+'</div>':'')
 }
 function steps(p){
  return p.map((r,j)=>(j?'<div class="wait">'+r.x+' 換車 '+(r.d-p[j-1].e)+' 分</div>':'')+
@@ -177,8 +187,9 @@ function card(p,first){
  const summary='<div class="times"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b>'+duration+(first?'<em>最快</em>':'')+'</div>'
  const label=p.length===1?'直達':p.slice(1).map(r=>r.x).join('、')+'轉乘'
  const trains=p.length===1?train(p[0]):'<div class="train">'+p.map(number).join(' → ')+'</div>'
+ const delays=p.filter(r=>r.delay).map(r=>r.no+' 誤點 '+r.delay+' 分').join(' ・ ')
  const info='<div class="meta"><b>'+label+'</b>'+trains+'</div>'
- return '<details '+(first&&p.length>1?'open':'')+'><summary>'+summary+info+'</summary><article>'+(p.length===1?ride(p[0]):steps(p))+'</article></details>'
+ return '<details '+(first&&p.length>1?'open':'')+'><summary>'+summary+info+(delays?'<div class="dynamic delay">'+delays+'</div>':'')+'</summary><article>'+(p.length===1?ride(p[0]):steps(p))+'</article></details>'
 }
 // The first ride starts one station earlier. Match its destination and
 // arrival plus every later connection, even when two routes share a train.
@@ -199,6 +210,7 @@ function render(){
 }
 async function query(){
  const id=++seq
+ $('refresh').hidden=true
  $('list').textContent=$('tabs').textContent=''
  $('status').textContent='正在比對班次…'
  localStorage.rev=+rev;localStorage.gap=$('gap').value
@@ -208,16 +220,20 @@ async function query(){
  const data=await res.json()
  if(id!==seq)return
  if(data.error)throw Error()
+ live=data.live;updated=data.updated
+ $('refresh').hidden=!live
  routes=data.routes;early=data.early;mode=0
  $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':''
+ if(live)$('status').textContent=updated?'動態 '+updated+'（台灣時間，快取 60 秒）':'即時動態暫不可用，僅列預定時間'
  render()
  }catch{if(id===seq)$('status').textContent='查詢失敗，請確認 TDX 金鑰、額度、日期及網路。'}
 }
 for(let i=1;i<=30;i++)$('gap').add(new Option(i+' 分鐘',i))
 $('gap').value=localStorage.gap||5
 $('form').onsubmit=e=>{e.preventDefault();query()}
-$('form').oninput=$('form').onchange=()=>{fields();seq++;$('list').textContent=$('tabs').textContent=$('status').textContent=''}
+$('form').oninput=$('form').onchange=()=>{fields();seq++;$('refresh').hidden=true;$('list').textContent=$('tabs').textContent=$('status').textContent=''}
 $('swap').onclick=()=>{rev=!rev;direction();$('form').requestSubmit()}
 $('now').onclick=()=>{current();query()}
+$('refresh').onclick=()=>query()
 current();direction();query()
 </script></html>

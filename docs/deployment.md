@@ -94,7 +94,7 @@ docker compose up -d
 docker compose ps
 ```
 
-1Panel 可重新拉取映像後重建編排。若要回復到指定版本，把 latest 改成 GHCR 上已有的 sha-xxxxxxx 標籤再執行更新。服務不需要資料庫，重新啟動會清除班表快取。
+1Panel 可重新拉取映像後重建編排。若要回復到指定版本，把 latest 改成 GHCR 上已有的 sha-xxxxxxx 標籤再執行更新。升級時同步更新 1Panel 編排的 volumes 與 TDX_CACHE_DIR。Compose 使用具名磁碟區 timetable-data，容器重建後會沿用 /data/timetables 中的班表，不要使用 docker compose down -v。依台灣日期在查詢新日期時清除過期檔案。若有臨時改點，停止容器，在磁碟區移除對應的 tra-YYYY-MM-DD.json 再啟動，下次查詢會重新下載。check-tdx 一律直接連線驗證，不讀寫快取。
 
 ### 使用交通部 TDX 台鐵班表
 

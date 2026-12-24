@@ -19,6 +19,7 @@ const (
 var stations = []string{hsinchu, north, "竹北", "新豐", "湖口", beihu, "新富", "富岡", "楊梅", "埔心", zhongli, neili, taoyuan}
 
 type leg struct {
+	Delay     *int   `json:"delay,omitempty"`
 	From      string `json:"x"`
 	To        string `json:"y"`
 	Departure int    `json:"d"`
