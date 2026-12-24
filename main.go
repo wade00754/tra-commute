@@ -63,17 +63,10 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.demo {
 		legs = sample(a, b, start)
 	} else {
-		firstDay := 0
-		if start < 6*60 {
-			firstDay = -1
-		}
-		for i := firstDay; i <= (start+360)/1440; i++ {
+		for i := 0; i <= (start+searchMinutes)/1440; i++ {
 			rows, err := s.source.daily(r.Context(), day.AddDate(0, 0, i))
 			if err != nil {
 				log.Print(err)
-				if i < 0 {
-					continue // Past service dates may be unavailable from TDX.
-				}
 				w.WriteHeader(503)
 				fmt.Fprint(w, `{"error":"無法取得 TDX 班表，請確認金鑰、API 額度與日期後再試。"}`)
 				return
@@ -81,7 +74,7 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			for _, l := range rows {
 				l.Departure += i * 1440
 				l.Arrival += i * 1440
-				if l.Departure < start || l.Arrival > start+360 {
+				if l.Departure < start || l.Arrival > start+searchMinutes {
 					continue
 				}
 				legs = append(legs, l)

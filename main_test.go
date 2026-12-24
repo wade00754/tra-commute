@@ -163,17 +163,21 @@ func TestRouteChoices(t *testing.T) {
 	}
 }
 
-func TestPreviousServiceDate(t *testing.T) {
+func TestThreeHourWindow(t *testing.T) {
 	day := time.Now().In(taipei).Format(time.DateOnly)
 	midnight, _ := time.ParseInLocation(time.DateOnly, day, taipei)
 	until := time.Now().Add(time.Hour)
 	source := &tdx{cache: map[string]cached{
 		midnight.AddDate(0, 0, -1).Format(time.DateOnly): {until, []leg{{From: north, To: neili, Departure: 1450, Arrival: 1500, Number: "night"}}},
-		day: {until, nil},
+		day: {until, []leg{
+			{From: north, To: neili, Departure: 130, Arrival: 185, Number: "limit"},
+			{From: north, To: neili, Departure: 131, Arrival: 186, Number: "late"},
+		}},
 	}}
 	w := httptest.NewRecorder()
 	server{source: source}.ServeHTTP(w, httptest.NewRequest("GET", "/api?date="+day+"&time=00:05&gap=5", nil))
-	if !strings.Contains(w.Body.String(), `"d":10,"e":60,"no":"night"`) {
+	body := w.Body.String()
+	if !strings.Contains(body, `"no":"limit"`) || strings.Contains(body, "night") || strings.Contains(body, "late") {
 		t.Fatal(w.Body.String())
 	}
 }
@@ -202,7 +206,7 @@ func TestSearchAgainstEnumeration(t *testing.T) {
 					return
 				}
 				for _, l := range legs {
-					if len(p) == 0 && l.From != a {
+					if l.Arrival > 180 || (len(p) == 0 && l.From != a) {
 						continue
 					}
 					if len(p) > 0 && (l.From != p.last().To || l.Departure < p.last().Arrival+gap || l.Number == p.last().Number) {

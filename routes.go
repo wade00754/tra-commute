@@ -7,12 +7,13 @@ import (
 )
 
 const (
-	north   = "北新竹"
-	neili   = "內壢"
-	hsinchu = "新竹"
-	zhongli = "中壢"
-	taoyuan = "桃園"
-	beihu   = "北湖"
+	searchMinutes = 3 * 60
+	north         = "北新竹"
+	neili         = "內壢"
+	hsinchu       = "新竹"
+	zhongli       = "中壢"
+	taoyuan       = "桃園"
+	beihu         = "北湖"
 )
 
 var stations = []string{hsinchu, north, "竹北", "新豐", "湖口", beihu, "新富", "富岡", "楊梅", "埔心", zhongli, neili, taoyuan}
@@ -32,7 +33,7 @@ type route []leg
 func (p route) last() leg { return p[len(p)-1] }
 
 func (p route) shortestTransfer() int {
-	gap := 361
+	gap := searchMinutes + 1
 	for i := 1; i < len(p); i++ {
 		gap = min(gap, p[i].Departure-p[i-1].Arrival)
 	}
@@ -42,7 +43,7 @@ func (p route) shortestTransfer() int {
 func search(legs []leg, from, to string, start, gap int) []route {
 	edges := map[string][]leg{}
 	for _, l := range legs {
-		if l.Departure >= start && l.Arrival > l.Departure && l.Arrival <= start+360 && l.To != from {
+		if l.Departure >= start && l.Arrival > l.Departure && l.Arrival <= start+searchMinutes && l.To != from {
 			edges[l.From] = append(edges[l.From], l)
 		}
 	}
