@@ -26,9 +26,35 @@ article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display
 <aside><header><small>TRA　/　通勤時刻表</small><h1>竹壢快線</h1>
 <svg viewBox="0 0 360 124" aria-hidden="true">
 <circle cx="246" cy="57" r="52" fill="#ffad65"/><path fill="#335675" d="M0 105L82 59 113 74 170 37 280 95 322 64 360 82V124H0"/>
-<path fill="#ecf1ef" d="M360 55H131Q106 55 88 76L71 95Q64 109 84 109H360"/>
-<path fill="#18384d" d="M117 62Q105 65 87 86H118L135 62M149 65h29v19h-29zm38 0h29v19h-29zm38 0h29v19h-29zm54 0h29v19h-29zm38 0h29v19h-29z"/>
-<path stroke="#f78541" stroke-width="7" d="M73 96H360"/><path stroke="#9cb4c6" stroke-width="3" d="M25 114H360M49 121H360"/></svg></header></aside>
+<defs>
+ <linearGradient id="steel" x2="0" y2="1">
+  <stop stop-color="#a2b2be"/><stop offset=".22" stop-color="#f3f7f9"/>
+  <stop offset=".68" stop-color="#c2cfd7"/><stop offset="1" stop-color="#7d919f"/>
+ </linearGradient>
+ <g id="car">
+  <rect width="122" height="74" fill="url(#steel)"/>
+  <path fill="#23323e" d="M0 16h122v27H0z"/>
+  <path stroke="#abd839" stroke-width="5" d="M0 48h122"/>
+  <path fill="#456273" d="M4 19h31v21H4zm35 0h31v21H39zm72 0h9v21h-9z"/>
+  <path d="M76 11h30v58H76z" fill="#cad5da" stroke="#738796" stroke-width="2"/>
+  <path d="M91 11v58" stroke="#52616b" stroke-width="2"/>
+  <path fill="#223643" d="M79 18h9v24h-9zm15 0h9v24h-9z"/>
+  <path stroke="#abd839" stroke-width="5" d="M76 48h30"/>
+ </g>
+</defs>
+<path d="M90 95h270v12H90z" fill="#061b2e"/>
+<g transform="matrix(1 .065 0 1 142 18)">
+ <use href="#car"/><use href="#car" x="124"/>
+</g>
+<path fill="#e4ebef" d="M65 94V48Q65 18 91 18h51q17 0 17 20v54l-9 13H74z"/>
+<path fill="#101d29" d="M69 58V43q0-21 21-21h44q16 0 16 19v18q0 31-40 31T69 58"/>
+<path fill="#304858" d="M76 39h67v20q0 7-7 7H82q-6 0-6-7z"/>
+<path fill="#456273" d="M76 39h44L91 66H81q-5 0-5-7z"/>
+<path stroke="#ffb44c" stroke-width="4" stroke-dasharray="3 2" d="M96 31h28"/>
+<path stroke="#f9ffff" stroke-width="5" stroke-linecap="round" d="M79 73l7 3m54-3-7 3"/>
+<path fill="none" stroke="#aada32" stroke-width="6" d="M66 63q5 30 44 30t46-27h10"/>
+<path fill="#324450" d="M75 101h72l-6 9H81z"/><rect x="99" y="97" width="22" height="11" rx="3" fill="#101d29"/>
+<path stroke="#9cb4c6" stroke-width="3" d="M25 114H360M49 121H360"/></svg></header></aside>
 <main><form id="form"><div class="row"><strong id="from"></strong><button type="button" id="swap" aria-label="交換起訖站">⇄</button><strong id="to"></strong></div>
 <div class="line"><label>出發日期<input required type="date" id="date"></label><label>出發時間<input required type="time" id="time"></label><label>轉乘至少<select id="gap"></select></label></div>
 <div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢最快抵達 →</button></div></form>
