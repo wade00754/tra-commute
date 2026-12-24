@@ -51,7 +51,7 @@ func TestDelayReplansConnections(t *testing.T) {
 	for _, tc := range []struct{ first, second, start, rides, arrival int }{
 		{0, 0, 445, 2, 497}, {10, 0, 450, 1, 515}, {10, 3, 450, 2, 500}, {0, 10, 445, 1, 505},
 	} {
-		legs := appendDay(nil, rows, 0, map[string]int{"1138": tc.first, "2008": tc.second})
+		legs := appendDay(nil, rows, 0, liveBoard{delays: map[string]int{"1138": tc.first, "2008": tc.second}})
 		got := search(legs, north, neili, tc.start, 5)
 		if len(got) == 0 || len(got[0]) != tc.rides || got[0].last().Arrival != tc.arrival {
 			t.Fatal(tc, got)
@@ -64,11 +64,11 @@ func TestDelayReplansConnections(t *testing.T) {
 
 func TestEarlyAndMidnightDelay(t *testing.T) {
 	rows := sample(north, neili, 0)
-	legs := appendDay(nil, rows, 0, map[string]int{"D1": 15})
+	legs := appendDay(nil, rows, 0, liveBoard{delays: map[string]int{"D1": 15}})
 	if len(earlyBoarding(legs, search(legs, north, neili, 0, 5), north, 0, 5)) != 0 {
 		t.Fatal("missed feeder retained")
 	}
-	next := appendDay(nil, rows, 1, map[string]int{"D1": 15})
+	next := appendDay(nil, rows, 1, liveBoard{delays: map[string]int{"D1": 15}})
 	if next[0].Delay != nil || next[0].Departure != 1444 {
 		t.Fatal(next[0])
 	}
@@ -89,7 +89,7 @@ func TestScheduleAndLiveHTTP(t *testing.T) {
 	} {
 		source.board = liveBoard{}
 		if tc.delay > 0 {
-			source.board = liveBoard{today, "08:01:00", map[string]int{"42": tc.delay}}
+			source.board = liveBoard{minute: 481, day: today, updated: "08:01:00", delays: map[string]int{"42": tc.delay}}
 			source.retryAt = now.Add(time.Minute)
 		}
 		w := httptest.NewRecorder()
@@ -101,6 +101,16 @@ func TestScheduleAndLiveHTTP(t *testing.T) {
 		}
 		if err := json.Unmarshal(w.Body.Bytes(), &data); err != nil || data.Live != tc.live || len(data.Routes) != 1 || data.Routes[0][0].Departure != 480+tc.delay || (data.Updated != "") != (tc.delay > 0) {
 			t.Fatal(w.Body.String())
+		}
+	}
+}
+
+func TestOvernightBoardDoesNotShiftEveningService(t *testing.T) {
+	rows := []leg{{Number: "149", originMinute: 18*60 + 13, Departure: 1181, Arrival: 1209}}
+	for _, tc := range []struct{ minute, want int }{{5, 1181}, {1120, 1192}, {1193, 1181}} {
+		got := appendDay(nil, rows, 0, liveBoard{minute: tc.minute, delays: map[string]int{"149": 11}})
+		if got[0].Departure != tc.want || (got[0].Delay != nil) != (tc.want != 1181) {
+			t.Fatal(tc, got)
 		}
 	}
 }

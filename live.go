@@ -7,6 +7,7 @@ import (
 )
 
 type liveBoard struct {
+	minute  int
 	day     string
 	updated string
 	delays  map[string]int
@@ -53,27 +54,29 @@ func (t *tdx) live(ctx context.Context, now time.Time) liveBoard {
 	if updated.IsZero() {
 		updated = now
 	}
-	if !fresh(updated, now) {
+	updated = updated.In(taipei)
+	if !fresh(updated, now) || updated.Format(time.DateOnly) != day {
 		return empty
 	}
 	delays := make(map[string]int)
 	for _, row := range append(data.TrainLiveBoards, data.TrainLiveBoardList...) {
-		if row.TrainNo == "" || row.DelayTime == nil || *row.DelayTime < 0 || *row.DelayTime >= 1440 || (!row.UpdateTime.IsZero() && !fresh(row.UpdateTime, now)) {
+		if row.TrainNo == "" || row.DelayTime == nil || *row.DelayTime < 0 || *row.DelayTime >= 1440 || (!row.UpdateTime.IsZero() && (!fresh(row.UpdateTime, now) || row.UpdateTime.In(taipei).Format(time.DateOnly) != day)) {
 			continue
 		}
 		delays[row.TrainNo] = *row.DelayTime
 	}
 	if len(delays) > 0 {
-		t.board = liveBoard{day, updated.In(taipei).Format("15:04:05"), delays}
+		t.board = liveBoard{minute: updated.Hour()*60 + updated.Minute(), day: day, updated: updated.Format("15:04:05"), delays: delays}
 	}
 	return t.board
 }
 
 // Shift copies only. A train number can recur on the next service day.
-func appendDay(dst, rows []leg, offset int, delays map[string]int) []leg {
+func appendDay(dst, rows []leg, offset int, board liveBoard) []leg {
 	for _, l := range rows {
 		shift := offset * 1440
-		if delay, ok := delays[l.Number]; offset == 0 && ok {
+		// Just after midnight, the board can still describe yesterday’s run.
+		if delay, ok := board.delays[l.Number]; offset == 0 && ok && l.originMinute <= board.minute && board.minute <= l.Departure+delay {
 			l.Delay = &delay
 			shift += delay
 		}

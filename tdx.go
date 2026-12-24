@@ -95,7 +95,8 @@ func parse(data timetable) ([]leg, error) {
 			dep  int
 		}
 		var earlier []boarding
-		for _, s := range row.StopTimes {
+		originMinute := 0
+		for i, s := range row.StopTimes {
 			arr, err := minutes(cmp.Or(s.ArrivalTime, s.DepartureTime), prev)
 			if err != nil {
 				return nil, err
@@ -103,6 +104,9 @@ func parse(data timetable) ([]leg, error) {
 			dep, err := minutes(cmp.Or(s.DepartureTime, s.ArrivalTime), arr)
 			if err != nil {
 				return nil, err
+			}
+			if i == 0 {
+				originMinute = dep
 			}
 			prev = dep
 			name := s.StationName.Zh_tw
@@ -113,7 +117,7 @@ func parse(data timetable) ([]leg, error) {
 				rows = append(rows, leg{
 					From: p.name, To: name, Departure: p.dep, Arrival: arr,
 					Number: html.EscapeString(info.TrainNo), Kind: html.EscapeString(kind),
-					Origin: origin, Terminal: terminal,
+					Origin: origin, Terminal: terminal, originMinute: originMinute,
 				})
 			}
 			earlier = append(earlier, boarding{name, dep})

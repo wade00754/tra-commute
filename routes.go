@@ -19,15 +19,16 @@ const (
 var stations = []string{hsinchu, north, "竹北", "新豐", "湖口", beihu, "新富", "富岡", "楊梅", "埔心", zhongli, neili, taoyuan}
 
 type leg struct {
-	Delay     *int   `json:"delay,omitempty"`
-	From      string `json:"x"`
-	To        string `json:"y"`
-	Departure int    `json:"d"`
-	Arrival   int    `json:"e"`
-	Number    string `json:"no"`
-	Kind      string `json:"kind"`
-	Origin    string `json:"origin"`
-	Terminal  string `json:"terminal"`
+	originMinute int    // First departure of this service, including stations outside the corridor.
+	Delay        *int   `json:"delay,omitempty"`
+	From         string `json:"x"`
+	To           string `json:"y"`
+	Departure    int    `json:"d"`
+	Arrival      int    `json:"e"`
+	Number       string `json:"no"`
+	Kind         string `json:"kind"`
+	Origin       string `json:"origin"`
+	Terminal     string `json:"terminal"`
 }
 type route []leg
 

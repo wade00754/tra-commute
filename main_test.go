@@ -100,7 +100,7 @@ func TestTDXMidnightAndCache(t *testing.T) {
 	now := time.Now()
 	for range 2 {
 		rows, err := source.daily(t.Context(), now)
-		if err != nil || len(rows) != 1 || rows[0].Arrival != 1480 || rows[0].Origin != "苗栗" || rows[0].Terminal != "基隆" {
+		if err != nil || len(rows) != 1 || rows[0].Arrival != 1480 || rows[0].originMinute != 1390 || rows[0].Origin != "苗栗" || rows[0].Terminal != "基隆" {
 			t.Fatal(rows, err)
 		}
 	}
