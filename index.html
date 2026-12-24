@@ -52,7 +52,8 @@ i.express{background:#fff0e7;color:#a03e19}
 article{margin:0 16px;border-top:1px solid #e3eaee;padding:13px 0}
 .wait{font-size:13px;color:#586f7e;margin:8px 0;padding-left:10px;border-left:2px dotted #8da4ad}
 .early{background:#f0f6df;color:#415f19;border-radius:0}
-.early summary{grid-template-columns:5em minmax(0,1fr) 5em;font-size:14px;padding:11px 33px 11px 16px}
+.early summary{grid-template-columns:auto minmax(0,1fr) auto;white-space:nowrap;font-size:14px;padding:11px 33px 11px 16px}
+.early .trains{display:flex;align-items:center;gap:6px}
 .early summary:after{background:currentColor}
 .early article{border-color:#dbe9bd}
 footer{padding-bottom:24px}a{color:#17677e}
@@ -61,7 +62,7 @@ footer{padding-bottom:24px}a{color:#17677e}
  .meta{display:contents}
  .meta>b{font-size:14px;color:#526a7a;text-align:right;text-wrap:balance}
  .meta .train{grid-column:1/-1}
- .early summary{grid-template-columns:auto 1fr auto;column-gap:8px;white-space:nowrap;font-size:13px;min-height:44px;padding:9px 32px 9px 12px}
+ .early summary{column-gap:8px;font-size:13px;min-height:44px;padding:9px 32px 9px 12px}
  .onward{display:none}
  .times:has(em){gap:5px}
 }
@@ -167,7 +168,9 @@ function steps(p){
 }
 function boarding(p){
  const [feed,next]=p
- return '<details class="early"><summary><b>'+feed.y+'搶位</b><span>'+clock(feed.d)+' 搭 '+number(feed)+'<span class="onward"> → '+number(next)+'</span></span><span>換車 '+(next.d-feed.e)+' 分</span></summary><article>'+steps([feed])+'</article></details>'
+ const times=clock(feed.d)+' → '+clock(feed.d>=1440?feed.e%1440:feed.e)+' '+feed.y
+ const trains=number(feed)+'<span class="onward">→ '+number(next)+'</span>'
+ return '<details class="early"><summary><b>'+times+'</b><span class="trains">'+trains+'</span><span>換車 '+(next.d-feed.e)+' 分</span></summary><article>'+steps([feed])+'</article></details>'
 }
 function card(p,first){
  const duration='<span class="duration">'+(end(p)-p[0].d)+' 分</span>'
