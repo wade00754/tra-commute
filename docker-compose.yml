@@ -16,7 +16,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      test: ["CMD", "/app/tra-commute", "healthcheck"]
       interval: 30s
       timeout: 5s
       start_period: 15s

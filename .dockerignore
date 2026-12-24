@@ -1,3 +1,4 @@
 *
-!app.py
+!go.mod
+!*.go
 !index.html

@@ -1,0 +1,184 @@
+package main
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"net/http"
+	"net/url"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+type localized struct{ Zh_tw string }
+type trainInfo struct {
+	TrainNo       string
+	TrainTypeName localized
+}
+type stop struct {
+	StopSequence               json.Number
+	StationName                localized
+	ArrivalTime, DepartureTime string
+}
+type timetable struct {
+	TrainTimetables []struct {
+		trainInfo
+		TrainInfo, DailyTrainInfo trainInfo
+		StopTimes                 []stop
+	}
+}
+
+var passenger = regexp.MustCompile("自強|區間|普悠瑪|太魯閣")
+
+func minutes(s string, prev int) (int, error) {
+	parts := strings.Split(s, ":")
+	if len(parts) < 2 {
+		return 0, errors.New("TDX invalid time")
+	}
+	h, e := strconv.Atoi(parts[0])
+	m, f := strconv.Atoi(parts[1])
+	if e != nil || f != nil || h < 0 || h > 47 || m < 0 || m > 59 {
+		return 0, errors.New("TDX invalid time")
+	}
+	n := h*60 + m
+	if n < prev {
+		n += 1440
+	}
+	return n, nil
+}
+func parse(data timetable) ([]leg, error) {
+	var rows []leg
+	for _, row := range data.TrainTimetables {
+		info := row.TrainInfo
+		if info.TrainNo == "" {
+			info = row.DailyTrainInfo
+		}
+		if info.TrainNo == "" {
+			info = row.trainInfo
+		}
+		kind := info.TrainTypeName.Zh_tw
+		if !passenger.MatchString(kind) {
+			continue
+		}
+		slices.SortStableFunc(row.StopTimes, func(a, b stop) int {
+			x, _ := a.StopSequence.Int64()
+			y, _ := b.StopSequence.Int64()
+			return cmp.Compare(x, y)
+		})
+		prev := 0
+		type boarding struct {
+			name string
+			dep  int
+		}
+		var earlier []boarding
+		for _, s := range row.StopTimes {
+			arr, err := minutes(cmp.Or(s.ArrivalTime, s.DepartureTime), prev)
+			if err != nil {
+				return nil, err
+			}
+			dep, err := minutes(cmp.Or(s.DepartureTime, s.ArrivalTime), arr)
+			if err != nil {
+				return nil, err
+			}
+			prev = dep
+			name := s.StationName.Zh_tw
+			if !slices.Contains(stations, name) {
+				continue
+			}
+			for _, p := range earlier {
+				rows = append(rows, leg{p.name, name, p.dep, arr, html.EscapeString(info.TrainNo), html.EscapeString(kind)})
+			}
+			earlier = append(earlier, boarding{name, dep})
+		}
+	}
+	if len(rows) == 0 {
+		return nil, errors.New("TDX no matching timetable")
+	}
+	return rows, nil
+}
+
+type cached struct {
+	until time.Time
+	legs  []leg
+}
+type tdx struct {
+	base, id, secret, token string
+	client                  *http.Client
+	mu                      sync.Mutex
+	expiry                  time.Time
+	cache                   map[string]cached
+}
+
+func (t *tdx) fetch(req *http.Request, out any) error {
+	resp, err := t.client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return fmt.Errorf("TDX HTTP %d", resp.StatusCode)
+	}
+	return json.NewDecoder(resp.Body).Decode(out)
+}
+func (t *tdx) daily(ctx context.Context, day time.Time) ([]leg, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	key := day.Format(time.DateOnly)
+	now := time.Now()
+	if c := t.cache[key]; now.Before(c.until) {
+		return c.legs, nil
+	}
+	if t.id == "" || t.secret == "" {
+		return nil, errors.New("missing TDX credentials")
+	}
+	if !now.Before(t.expiry) {
+		form := url.Values{"grant_type": {"client_credentials"}, "client_id": {t.id}, "client_secret": {t.secret}}
+		req, err := http.NewRequestWithContext(ctx, "POST", t.base+"/auth/realms/TDXConnect/protocol/openid-connect/token", strings.NewReader(form.Encode()))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		var auth struct {
+			AccessToken string `json:"access_token"`
+			Expires     int    `json:"expires_in"`
+		}
+		if err := t.fetch(req, &auth); err != nil {
+			return nil, err
+		}
+		if auth.AccessToken == "" {
+			return nil, errors.New("missing TDX token")
+		}
+		t.token = auth.AccessToken
+		t.expiry = now.Add(time.Duration(auth.Expires-60) * time.Second)
+	}
+	req, err := http.NewRequestWithContext(ctx, "GET", t.base+"/api/basic/v3/Rail/TRA/DailyTrainTimetable/TrainDate/"+key+"?$format=JSON", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+t.token)
+	var data timetable
+	if err := t.fetch(req, &data); err != nil {
+		return nil, err
+	}
+	rows, err := parse(data)
+	if err != nil {
+		return nil, err
+	}
+	if t.cache == nil {
+		t.cache = make(map[string]cached)
+	}
+	for k, c := range t.cache {
+		if now.After(c.until) {
+			delete(t.cache, k)
+		}
+	}
+	t.cache[key] = cached{now.Add(time.Hour), rows}
+	return rows, nil
+}

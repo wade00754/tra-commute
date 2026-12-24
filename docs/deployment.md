@@ -1,5 +1,7 @@
 # VPS 與 1Panel 部署
 
+**從舊版升級**　請先更新 docker-compose.yml 或 1Panel 編排的 healthcheck，再拉取新版映像。Go 映像使用 /app/tra-commute healthcheck，舊版檢查會失敗。保留原本的環境變數與連接埠。
+
 ## 使用 GitHub Container Registry
 
 先確認 GitHub Actions 的 Docker publish 工作成功，且套件已出現。私人套件需要有讀取權限的 GitHub 帳號和具 read:packages 的 personal access token (classic)。在 VPS 執行以下指令，密碼提示時貼上 token。不要將 token 寫進 Compose 或 Git。
@@ -42,10 +44,10 @@ nano .env
 docker compose pull
 docker compose up -d
 docker compose ps
-docker compose exec -T tra-commute python -c 'import app; print(len(app.daily(app.datetime.now(app.TZ).date())), "列符合走廊條件的列車")'
+docker compose exec -T tra-commute /app/tra-commute check-tdx
 ```
 
-最後一行用正式金鑰直接驗證當天班表能下載和解析。重新整理頁面確認示範警語消失，再與台鐵官網核對車次。開發測試環境沒有正式金鑰，尚未驗證正式 API。若失敗，執行 `docker compose logs --tail 30`。401 或 403 檢查金鑰與服務權限，429 檢查額度，KeyError 檢查 app.py 的 parse 欄位是否與 TDX 回傳一致。失敗不會改用假班次。
+最後一行用正式金鑰直接驗證當天班表能下載和解析。重新整理頁面確認示範警語消失，再與台鐵官網核對車次。開發測試環境沒有正式金鑰，尚未驗證正式 API。若失敗，執行 `docker compose logs --tail 30`。401 或 403 檢查金鑰與服務權限，429 檢查額度，班表格式錯誤時檢查 tdx.go 的 parse 欄位是否與 TDX 回傳一致。失敗不會改用假班次。
 
 預設只監聽 VPS 本機 18080。手機外出使用時，可透過私人 VPN 或在同一台主機設定 Caddy 專屬子網域，建議加上存取驗證以保護 API 額度。將網域 DNS 指向 VPS，開放 80 和 443，使用 `caddy hash-password` 產生密碼雜湊，替換以下網域與 HASH。
 
@@ -58,5 +60,5 @@ rail.example.com {
 }
 ```
 
-停止服務用 `docker compose down`。單元測試用 `python3 -m unittest -v`。
+停止服務用 `docker compose down`。單元測試用 `go test ./...`。
 

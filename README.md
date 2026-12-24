@@ -1,5 +1,7 @@
 # 竹壢快線
 
+後端使用 Go 1.26 標準函式庫，網頁內嵌於執行檔。可用 `DEMO=1 go run .` 在本機 8080 試跑。從舊版升級請同步更新 [Compose 健康檢查](docs/deployment.md)。
+
 北新竹 ↔ 內壢通勤查詢。比較直接搭車、經北湖接車、新竹搭自強至中壢或桃園再轉乘等方案。
 
 ## Docker / 1Panel
@@ -19,7 +21,7 @@ docker compose up -d
 DEMO=1 docker compose -f compose.local.yaml up -d --build
 ```
 
-此模式使用虛構班次。要查正式班表，請先填好 .env，再移除指令前的 DEMO=1 重新執行。切換到 GHCR 版本前執行 `docker compose -f compose.local.yaml down`。單元測試可執行 `python3 -m unittest -v`。
+此模式使用虛構班次。要查正式班表，請先填好 .env，再移除指令前的 DEMO=1 重新執行。切換到 GHCR 版本前執行 `docker compose -f compose.local.yaml down`。單元測試可執行 `go test ./...`。
 
 ## 計算範圍
 

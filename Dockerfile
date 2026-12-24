@@ -1,6 +1,12 @@
-FROM python:3.13-alpine
-WORKDIR /app
-COPY --chmod=644 app.py index.html ./
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+WORKDIR /src
+COPY go.mod *.go index.html ./
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /tra-commute .
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /tra-commute /app/tra-commute
 USER 65534:65534
 EXPOSE 8080
-CMD ["python","-B","-u","app.py"]
+ENTRYPOINT ["/app/tra-commute"]
