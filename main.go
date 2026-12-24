@@ -60,9 +60,13 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a, b = b, a
 	}
 	var legs []leg
+	var board liveBoard
 	if s.demo {
 		legs = sample(a, b, start)
 	} else {
+		if day.Format(time.DateOnly) == now.Format(time.DateOnly) {
+			board = s.source.live(r.Context(), now)
+		}
 		for i := 0; i <= (start+360)/1440; i++ {
 			rows, err := s.source.daily(r.Context(), day.AddDate(0, 0, i))
 			if err != nil {
@@ -72,6 +76,9 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			for _, l := range rows {
+				if delay, ok := board.delays[l.Number]; i == 0 && ok {
+					l.Delay = &delay
+				}
 				l.Departure += i * 1440
 				l.Arrival += i * 1440
 				legs = append(legs, l)
@@ -80,6 +87,7 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	routes := search(legs, a, b, start, gap)
 	json.NewEncoder(w).Encode(map[string]any{
+		"live": board.day != "", "updated": board.updated,
 		"demo": s.demo, "routes": routes,
 		"early": earlyBoarding(legs, routes, a, start, gap),
 	})

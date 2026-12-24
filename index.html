@@ -22,6 +22,8 @@ article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display
 .early p{margin:4px 0 10px}
 #status{font-weight:600}footer{padding-bottom:30px}a{color:#17677e}
 @media(max-width:500px){form,details{padding:14px}input,select{font-size:13px;padding:4px}summary b{font-size:20px}.line{gap:5px}article .line{font-size:13px}i{max-width:36%}nav button{padding:6px 11px}}
+.delay{color:#af380c;font-weight:700}.ontime{color:#106c76}
+#refresh{font-size:13px;padding:6px 10px;background:#dfe8ed;margin-left:6px}
 </style>
 <aside><header><small>TRA　/　通勤時刻表</small><h1>竹壢快線</h1>
 <svg viewBox="0 0 360 124" aria-hidden="true">
@@ -58,11 +60,12 @@ article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display
 <main><form id="form"><div class="row"><strong id="from"></strong><button type="button" id="swap" aria-label="交換起訖站">⇄</button><strong id="to"></strong></div>
 <div class="line"><label>出發日期<input required type="date" id="date"></label><label>出發時間<input required type="time" id="time"></label><label>轉乘至少<select id="gap"></select></label></div>
 <div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢最快抵達 →</button></div></form>
-<div id="status" role="status"></div><nav hidden id="tabs"></nav><section id="list"></section>
+<div><span id="status" role="status"></span><button id="refresh" hidden>更新動態</button></div><nav hidden id="tabs"></nav><section id="list"></section>
 <footer><p>依交通部 TDX 台鐵預定班表，查詢出發後 6 小時內抵達的行程。比較沿線各站轉乘及新竹、桃園折返，最多轉乘 3 次。若有直達車能同時或更晚出發、同時或更早抵達，就省略該轉乘。直達最多列 3 班。</p>
-<p>未計誤點、月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
+<p>列車動態為查詢時的快照，請以車站公告為準。未計月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
 <script>
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0')
+let live=false,updated=""
 let rev=localStorage.rev==='1', routes=[],early=[],mode=0,seq=0
 function clock(n){return (n>=1440?'次日 ':'')+pad(Math.floor(n/60)%24)+':'+pad(n%60)}
 function current(){
@@ -90,14 +93,20 @@ function render(){
  }).join('')
  $('list').innerHTML=tip+(regular?'<div>'+regular+'</div>':'')||'<p>這段時間內沒有符合條件的行程。</p>'
 }
+function report(r){
+ if(!live)return ''
+ if(r.delay==null)return ' ・ '+(r.d>=1440?'次日班表':'尚無動態')
+ return r.delay===0?' ・ <span class="ontime">準點</span>':' ・ <span class="delay">誤點 '+r.delay+' 分鐘</span>'
+}
 function card(p,i,badge){
  return '<details '+(i?'':'open')+'><summary>'+badge+
  '<div class="line"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b><span>'+(end(p)-p[0].d)+' 分鐘</span></div><p>'+
- (p.length===1?'直達':'轉乘 '+(p.length-1)+' 次 ・ 經 '+p.slice(1).map(r=>r.x).join('、'))+' ・ '+p.map(r=>r.no).join(' → ')+'</p></summary><article>'+
- p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div><div class="train">列車起訖 ・ '+r.origin+' → '+r.terminal+'</div>').join('')+'</article></details>'
+ (p.length===1?'直達':'轉乘 '+(p.length-1)+' 次 ・ 經 '+p.slice(1).map(r=>r.x).join('、'))+' ・ '+p.map(r=>r.no+(r.delay?' <span class="delay">+'+r.delay+' 分</span>':'')).join(' → ')+'</p></summary><article>'+
+ p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div><div class="train">列車起訖 ・ '+r.origin+' → '+r.terminal+report(r)+'</div>').join('')+'</article></details>'
 }
 async function query(){
  const id=++seq
+ $('refresh').hidden=true
  $('list').textContent=$('tabs').textContent=''
  $('status').textContent='正在比對班次…'
  localStorage.rev=+rev;localStorage.gap=$('gap').value
@@ -107,16 +116,20 @@ async function query(){
  const data=await res.json()
  if(id!==seq)return
  if(data.error)throw Error()
+ live=data.live;updated=data.updated
+ $('refresh').hidden=!live
  routes=data.routes;early=data.early;mode=0
  $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':'台鐵預定班表 ・ '+routes.length+' 個行程'
+ if(live)$('status').textContent+=updated?' ・ 動態 '+updated+'（台灣時間，快取 60 秒）':' ・ 即時動態暫不可用，僅列預定時間'
  render()
  }catch{if(id===seq)$('status').textContent='查詢失敗，請確認 TDX 金鑰、額度、日期及網路。'}
 }
 for(let i=1;i<=30;i++)$('gap').add(new Option(i+' 分鐘',i))
 $('gap').value=localStorage.gap||5
 $('form').onsubmit=e=>{e.preventDefault();query()}
-$('form').oninput=()=>{seq++;$('list').textContent=$('tabs').textContent='';$('status').textContent='條件已變更，請重新查詢。'}
+$('form').oninput=()=>{seq++;$('refresh').hidden=true;$('list').textContent=$('tabs').textContent='';$('status').textContent='條件已變更，請重新查詢。'}
 $('swap').onclick=()=>{rev=!rev;direction();$('form').requestSubmit()}
 $('now').onclick=()=>{current();query()}
+$('refresh').onclick=()=>query()
 current();direction();query()
 </script></html>
