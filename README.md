@@ -1,37 +1,48 @@
-# 竹壢快線
+# TRA Commute
 
-後端使用 Go 1.26 標準函式庫，網頁內嵌於執行檔。可用 `DEMO=1 go run .` 在本機 8080 試跑。從舊版升級請同步更新 [Compose 健康檢查](docs/deployment.md)。
+Compare Taiwan Railways trips between **North Hsinchu and Neili** in either direction. The planner shows direct trains, connections along the line, and trips that double back through Hsinchu or Taoyuan. It uses timetables and live delay reports from [TDX](https://tdx.transportdata.tw/).
 
-北新竹 ↔ 內壢通勤查詢。比較直達、沿線轉搭區間快，以及經新竹或桃園折返等方案。
+The interface is in Traditional Chinese. A single Go binary serves the page, icons, and route API.
 
-## Docker / 1Panel
+## Try the demo
 
-**私網部署**　依照 [1Panel 與 Tailscale Serve 操作步驟](docs/deployment.md#私網部署) 建立編排、設定 TDX、查詢私網網址或更換連接埠。手機與電腦連上 Tailscale 後即可依權限存取。
-
-[部署指南](docs/deployment.md) 包含私人 GHCR 登入、TDX 金鑰、反向代理與更新。首次發布成功後，下載 [docker-compose.yml](docker-compose.yml) 和 [.env.example](.env.example)，設定 .env 並登入 ghcr.io，再執行
+With Go 1.26, run the following from the repository root and open [localhost:8080](http://localhost:8080). Demo trains are fictional and require no credentials.
 
 ```sh
-docker compose pull
-docker compose up -d
+DEMO=1 go run .
 ```
 
-預設 http://127.0.0.1:8082 。推送 main 時 GitHub Actions 會先測試，再發布 linux/amd64 與 linux/arm64 的 latest、main 和提交識別碼標籤。版本標籤可用 v1.0.0 形式。發布不會自動改動 VPS。
+In PowerShell, use `$env:DEMO = "1"; go run .`. Remove the variable with `Remove-Item Env:DEMO` when switching to real data.
 
-## 從原始碼試跑
+To build and run with Docker Compose, open [localhost:8082](http://localhost:8082) after starting the container.
 
 ```sh
 DEMO=1 docker compose -f compose.local.yaml up -d --build
 ```
 
-此模式使用虛構班次。要查正式班表，請先填好 .env，再移除指令前的 DEMO=1 重新執行。切換到 GHCR 版本前執行 `docker compose -f compose.local.yaml down`。單元測試可執行 `go test ./...`。
+Stop the demo with `docker compose -f compose.local.yaml down`. For real schedules, follow the [deployment guide](docs/deployment.md) to configure TDX and run the published image.
 
-## 計算範圍
+## Compare trips
 
-- 台灣時間今天至七天後，搜尋指定時間起三小時內抵達的行程。TDX v3 DailyTrainTimetable/TrainDate 每次取得整天班表，每個乘車日期首次取得後保存在 Docker 磁碟區，直到該日結束。提前下載不會自動反映後續改點。搜尋範圍碰到午夜會另取隔日。
-- 以停靠順序組合區間、區間快、自強、新自強（EMU3000）、普悠瑪、太魯閣。比較竹北、新豐、湖口、北湖、新富、富岡、楊梅、埔心、中壢換車及新竹、桃園折返，最多轉乘三次。
-- 若另一行程能同時或更晚出發、同時或更早抵達且轉乘次數相同或更少，只保留較佳的一筆。三項相同時合併顯示。原車直達比換車慢時，仍可比較省時和免換車兩種選擇。直達不限三班。相同出發、抵達時間與轉乘次數的候選行程，優先保留最短換車時間較長的方案。
-- 依抵達時間、轉乘次數、較晚出發排序。卡片分鐘數從上車算到抵達，含換車等待。
-- 展開行程可查看每班列車全程的起訖站。若首段為區間車或區間快，且能先從北新竹到新竹、或從內壢到桃園換搭同一班車，該行程正上方會顯示搶位選項，點開只顯示到前一站的乘車資訊。每個行程選符合轉乘時間且最晚出發的反向車，含折返最多轉乘三次，不保證有座位。
-- 今天的查詢會按需讀取 TDX TrainLiveBoard，成功與失敗均快取 60 秒。「更新動態」會用原查詢條件重新計算，按「現在出發」則會更新出發時間。不在背景輪詢，未來日期和示範模式不請求動態。
-- 依車次將誤點分鐘加到預定發車與抵達時間，再重新排序、檢查轉乘及前一站搶位。動態只套用在當日已到始發時間、預估尚未從上車站開出的班次，避免跨日套錯同車次。收到超過五分鐘的動態或缺少車次時採用預定時間，動態服務失敗仍可查班表。途中可能追回或增加誤點，請以現場公告為準。
-- 無停駛、票務、月台、乘車限制或折返票價驗證。對號車與跨站折返請先確認車票適用範圍。
+Choose a direction, departure date and time, and a minimum transfer time of 1–30 minutes. Dates use Taiwan local time, from today through seven days ahead.
+
+- Trips must arrive within three hours of the requested start time and can include up to three transfers. Searches that cross midnight include the next day's timetable.
+- Results favor earlier arrival, then fewer transfers, then later departure. Travel time includes connection waits and starts when you board.
+- The planner drops a trip if another leaves at least as late, arrives at least as early, and requires no more transfers. A slower direct train can still appear alongside a faster connection. For identical times and transfer counts, the planner prefers the trip with the longest minimum connection.
+- Expand a trip to see each train's origin and destination. For local and fast local trains, the planner may suggest riding to Hsinchu or Taoyuan to board the same train earlier. It selects the latest feasible feeder train. Seating is not guaranteed.
+
+## Live delays
+
+For today's searches, the server requests live reports on demand and caches successes and failures for 60 seconds. Refreshing keeps the original search time. Choosing to depart now moves it to the current time. There is no background polling.
+
+The planner applies reported delays to departures and arrivals before checking connections. It only uses reports for trains that have started service and are still expected at the boarding station. Missing reports, reports older than five minutes, and live service failures leave scheduled times in effect. Future dates and demo searches skip live requests.
+
+Check station announcements and ticket conditions before traveling. The planner does not verify cancellations, platforms, seat availability, boarding restrictions, or fares for backtracking.
+
+## Add to your home screen
+
+Open the deployed HTTPS site in Safari on iPhone or Chrome on Android. Choose **Add to Home Screen** from the Share menu or browser menu. If an existing shortcut shows a letter or character, remove it and add the page again after updating the server.
+
+## Development
+
+Run `go test ./...` and `go vet ./...` from the repository root. The [publish workflow](.github/workflows/docker-publish.yml) also runs race checks and a container smoke test before publishing Linux images for amd64 and arm64.
