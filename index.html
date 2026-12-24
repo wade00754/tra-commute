@@ -33,9 +33,10 @@ details[open]>summary:after{transform:rotate(225deg)}
 summary{display:grid;grid-template-columns:266px minmax(0,1fr);align-items:center;gap:6px 10px;font-variant-numeric:tabular-nums}
 .duration{white-space:nowrap}
 .early summary>span:last-child{justify-self:end;white-space:nowrap}
+.times{min-height:26px}
 .times b{font-size:22px;line-height:1.25;letter-spacing:-.5px}
 .duration,.meta{font-size:14px;color:#526a7a}
-.meta .numbers{flex-basis:100%;font-size:13px}
+.meta .train{flex-basis:100%;font-size:13px}
 .number,.ride span{white-space:nowrap}
 em,i{font:600 13px system-ui;padding:4px 7px;border-radius:6px;white-space:nowrap}
 em{background:#ffebd5;color:#873900}
@@ -68,7 +69,10 @@ footer{padding-bottom:24px}a{color:#17677e}
  .early summary>span:first-of-type{grid-area:2/1/3/-1}
  .early summary:after{top:17px}
 }
-@media(max-width:360px){.fields label:after{display:none}.times b{font-size:18px}.fields b{font-size:14px}}
+@media(max-width:360px){
+ .fields label:after{display:none}.times b{font-size:18px}.fields b{font-size:14px}
+ .meta .train{column-gap:3px;font-size:12px}
+}
 
 </style>
 <aside><header><small>TRA　/　通勤時刻表</small><h1>竹壢快線</h1>
@@ -160,7 +164,9 @@ function boarding(p){
 function card(p,first){
  const duration='<span class="duration">'+(end(p)-p[0].d)+' 分</span>'
  const summary='<div class="times"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b>'+duration+(first?'<em>最快</em>':'')+'</div>'
- const info=p.length===1?train(p[0]):'<div class="meta"><b>'+p.slice(1).map(r=>r.x).join('、')+'轉乘</b><span class="numbers">'+p.map(number).join(' → ')+'</span></div>'
+ const label=p.length===1?'直達':p.slice(1).map(r=>r.x).join('、')+'轉乘'
+ const trains=p.length===1?train(p[0]):'<div class="train">'+p.map(number).join(' → ')+'</div>'
+ const info='<div class="meta"><b>'+label+'</b>'+trains+'</div>'
  return '<details '+(first&&p.length>1?'open':'')+'><summary>'+summary+info+'</summary><article>'+(p.length===1?ride(p[0]):steps(p))+'</article></details>'
 }
 // The first ride starts one station earlier. Match its destination and
