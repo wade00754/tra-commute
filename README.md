@@ -6,6 +6,8 @@
 
 ## Docker / 1Panel
 
+**私網部署**　依照 [1Panel 與 Tailscale Serve 操作步驟](docs/deployment.md#私網部署) 建立編排、設定 TDX、查詢私網網址或更換連接埠。手機與電腦連上 Tailscale 後即可依權限存取。
+
 [部署指南](docs/deployment.md) 包含私人 GHCR 登入、TDX 金鑰、反向代理與更新。首次發布成功後，下載 [docker-compose.yml](docker-compose.yml) 和 [.env.example](.env.example)，設定 .env 並登入 ghcr.io，再執行
 
 ```sh
