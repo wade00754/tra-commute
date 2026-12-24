@@ -35,21 +35,21 @@ summary{display:grid;grid-template-columns:266px minmax(0,1fr);align-items:cente
 .early summary>span:last-child{justify-self:end;white-space:nowrap}
 .times b{font-size:22px;line-height:1.25;letter-spacing:-.5px}
 .duration,.meta{font-size:14px;color:#526a7a}
-.meta .numbers{font-size:13px}
+.meta .numbers{flex-basis:100%;font-size:13px}
 .number,.ride span{white-space:nowrap}
 em,i{font:600 13px system-ui;padding:4px 7px;border-radius:6px;white-space:nowrap}
 em{background:#ffebd5;color:#873900}
 i{background:#e3f4f4;color:#10646b}
 i.fast{background:#fff0e7;color:#a03e19}
 .train{font-size:13px;color:#526a7a;gap:6px}
-.train i{font-size:inherit;font-weight:500;padding:2px 5px}
+.number{font-size:inherit;font-weight:500;padding:2px 5px}
 .leg{justify-content:space-between;gap:4px 12px}
 .ride{font-size:18px;font-weight:700;color:#112f49;font-variant-numeric:tabular-nums;gap:5px}
 article{margin:0 16px;border-top:1px solid #e3eaee;padding:13px 0}
 .wait{font-size:13px;color:#586f7e;margin:8px 0;padding-left:10px;border-left:2px dotted #8da4ad}
-.early{background:#e4f5f1;color:#0b635f;border-radius:0;border-bottom:1px solid #c3e7df}
+.early{background:#f1effc;color:#514984;border-radius:0;border-bottom:1px solid #dedaf3}
 .early summary{grid-template-columns:5em minmax(0,1fr) 5em;font-size:14px;padding-block:11px}
-.early article{border-color:#c3e7df}
+.early article{border-color:#dedaf3}
 footer{padding-bottom:24px}a{color:#17677e}
 @media(max-width:680px){
  .trip>details:not(.early)>summary{grid-template-columns:minmax(0,1fr)}
@@ -142,9 +142,9 @@ function direction(){
  $('to').textContent=rev?'北新竹':'內壢'
 }
 const end=p=>p.at(-1).e
-const number=r=>'<span class="number">'+r.kind+r.no+'</span>'
+const number=r=>'<i class="number'+(r.kind.includes('區間')?'':' fast')+'">'+r.kind+r.no+'</i>'
 function train(r){
- return '<div class="train"><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+number(r)+'</i><span>'+r.origin+' → '+r.terminal+'</span></div>'
+ return '<div class="train">'+number(r)+'<span>'+r.origin+' → '+r.terminal+'</span></div>'
 }
 function ride(r){
  return '<div class="ride"><span>'+clock(r.d)+' '+r.x+'</span> → <span>'+clock(r.e)+' '+r.y+'</span></div>'
