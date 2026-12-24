@@ -68,3 +68,18 @@ func (t *tdx) live(ctx context.Context, now time.Time) liveBoard {
 	}
 	return t.board
 }
+
+// Shift copies only. A train number can recur on the next service day.
+func appendDay(dst, rows []leg, offset int, delays map[string]int) []leg {
+	for _, l := range rows {
+		shift := offset * 1440
+		if delay, ok := delays[l.Number]; offset == 0 && ok {
+			l.Delay = &delay
+			shift += delay
+		}
+		l.Departure += shift
+		l.Arrival += shift
+		dst = append(dst, l)
+	}
+	return dst
+}

@@ -62,7 +62,7 @@ article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display
 <div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢最快抵達 →</button></div></form>
 <div><span id="status" role="status"></span><button id="refresh" hidden>更新動態</button></div><nav hidden id="tabs"></nav><section id="list"></section>
 <footer><p>依交通部 TDX 台鐵預定班表，查詢出發後 6 小時內抵達的行程。比較沿線各站轉乘及新竹、桃園折返，最多轉乘 3 次。若有直達車能同時或更晚出發、同時或更早抵達，就省略該轉乘。直達最多列 3 班。</p>
-<p>列車動態為查詢時的快照，請以車站公告為準。未計月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
+<p>依查詢時的誤點分鐘推估全段到發時間，可能途中追回。無動態時採預定時間，請以車站公告為準。未計月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
 <script>
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0')
 let live=false,updated=""
@@ -96,10 +96,11 @@ function render(){
 function report(r){
  if(!live)return ''
  if(r.delay==null)return ' ・ '+(r.d>=1440?'次日班表':'尚無動態')
- return r.delay===0?' ・ <span class="ontime">準點</span>':' ・ <span class="delay">誤點 '+r.delay+' 分鐘</span>'
+ return r.delay===0?' ・ <span class="ontime">準點</span>':' ・ <span class="delay">誤點 '+r.delay+' 分鐘</span> ・ 原訂 '+clock(r.d-r.delay)+' → '+clock(r.e-r.delay)
 }
 function card(p,i,badge){
  return '<details '+(i?'':'open')+'><summary>'+badge+
+ (p.some(r=>r.delay)?'<div class="train">預估行程 ・ 原訂 '+clock(p[0].d-(p[0].delay||0))+' → '+clock(end(p)-(p.at(-1).delay||0))+'</div>':'')+
  '<div class="line"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b><span>'+(end(p)-p[0].d)+' 分鐘</span></div><p>'+
  (p.length===1?'直達':'轉乘 '+(p.length-1)+' 次 ・ 經 '+p.slice(1).map(r=>r.x).join('、'))+' ・ '+p.map(r=>r.no+(r.delay?' <span class="delay">+'+r.delay+' 分</span>':'')).join(' → ')+'</p></summary><article>'+
  p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div><div class="train">列車起訖 ・ '+r.origin+' → '+r.terminal+report(r)+'</div>').join('')+'</article></details>'
@@ -119,7 +120,7 @@ async function query(){
  live=data.live;updated=data.updated
  $('refresh').hidden=!live
  routes=data.routes;early=data.early;mode=0
- $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':'台鐵預定班表 ・ '+routes.length+' 個行程'
+ $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':(updated?'台鐵預估行程 ・ ':'台鐵預定班表 ・ ')+routes.length+' 個行程'
  if(live)$('status').textContent+=updated?' ・ 動態 '+updated+'（台灣時間，快取 60 秒）':' ・ 即時動態暫不可用，僅列預定時間'
  render()
  }catch{if(id===seq)$('status').textContent='查詢失敗，請確認 TDX 金鑰、額度、日期及網路。'}

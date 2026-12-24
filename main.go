@@ -75,14 +75,7 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				fmt.Fprint(w, `{"error":"無法取得 TDX 班表，請確認金鑰、API 額度與日期後再試。"}`)
 				return
 			}
-			for _, l := range rows {
-				if delay, ok := board.delays[l.Number]; i == 0 && ok {
-					l.Delay = &delay
-				}
-				l.Departure += i * 1440
-				l.Arrival += i * 1440
-				legs = append(legs, l)
-			}
+			legs = appendDay(legs, rows, i, board.delays)
 		}
 	}
 	routes := search(legs, a, b, start, gap)
