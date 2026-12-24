@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -15,8 +15,8 @@ import (
 //go:embed index.html
 var page []byte
 
-//go:embed favicon.svg
-var favicon []byte
+//go:embed favicon.svg apple-touch-icon.png icon-192.png icon-512.png site.webmanifest
+var assets embed.FS
 
 var taipei = time.FixedZone("Asia/Taipei", 8*3600)
 
@@ -27,20 +27,23 @@ type server struct {
 
 func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	switch r.URL.Path {
 	case "/":
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(page)
 		return
-	case "/favicon.svg":
-		w.Header().Set("Content-Type", "image/svg+xml")
-		w.Write(favicon)
+	case "/favicon.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png", "/site.webmanifest":
+		if r.URL.Path == "/site.webmanifest" {
+			w.Header().Set("Content-Type", "application/manifest+json")
+		}
+		http.ServeFileFS(w, r, assets, r.URL.Path[1:])
 		return
 	case "/health":
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		fmt.Fprint(w, `{"ok":true}`)
 		return
 	case "/api":
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	default:
 		http.NotFound(w, r)
 		return

@@ -3,3 +3,6 @@
 !*.go
 !index.html
 !favicon.svg
+!apple-touch-icon.png
+!icon-*.png
+!site.webmanifest

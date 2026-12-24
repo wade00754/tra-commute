@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -10,6 +12,42 @@ import (
 	"testing"
 	"time"
 )
+
+func TestHomeScreenIcons(t *testing.T) {
+	get := func(path, mime string) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		server{}.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != http.StatusOK || !strings.HasPrefix(w.Header().Get("Content-Type"), mime) {
+			t.Fatalf("%s: %d %v", path, w.Code, w.Header())
+		}
+		return w
+	}
+	html := get("/", "text/html").Body.String()
+	for _, link := range []string{`rel="apple-touch-icon" href="/apple-touch-icon.png"`, `rel="manifest" href="/site.webmanifest"`} {
+		if !strings.Contains(html, link) {
+			t.Fatalf("missing %s", link)
+		}
+	}
+	var manifest struct{ Icons []struct{ Src, Sizes string } }
+	if err := json.Unmarshal(get("/site.webmanifest", "application/manifest+json").Body.Bytes(), &manifest); err != nil {
+		t.Fatal(err)
+	}
+	icons := map[string]string{"180x180": "/apple-touch-icon.png"}
+	for _, icon := range manifest.Icons {
+		icons[icon.Sizes] = icon.Src
+	}
+	for _, size := range []string{"180x180", "192x192", "512x512"} {
+		path := icons[size]
+		if path == "" {
+			t.Fatalf("missing %s icon", size)
+		}
+		cfg, err := png.DecodeConfig(get(path, "image/png").Body)
+		if err != nil || fmt.Sprintf("%dx%d", cfg.Width, cfg.Height) != size {
+			t.Fatalf("%s: expected %s, got %dx%d (%v)", path, size, cfg.Width, cfg.Height, err)
+		}
+	}
+}
 
 func TestBothDirections(t *testing.T) {
 	for _, tc := range []struct{ a, b, x, y string }{{north, neili, hsinchu, zhongli}, {neili, north, taoyuan, hsinchu}} {

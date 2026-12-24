@@ -1,6 +1,6 @@
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
 WORKDIR /src
-COPY go.mod *.go index.html favicon.svg ./
+COPY go.mod *.go index.html favicon.svg apple-touch-icon.png icon-*.png site.webmanifest ./
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /tra-commute .
 
