@@ -31,6 +31,14 @@ type route []leg
 
 func (p route) last() leg { return p[len(p)-1] }
 
+func (p route) shortestTransfer() int {
+	gap := 361
+	for i := 1; i < len(p); i++ {
+		gap = min(gap, p[i].Departure-p[i-1].Arrival)
+	}
+	return gap
+}
+
 func search(legs []leg, from, to string, start, gap int) []route {
 	edges := map[string][]leg{}
 	for _, l := range legs {
@@ -59,7 +67,9 @@ func search(legs []leg, from, to string, start, gap int) []route {
 		}
 		// Process ties latest departure first so equivalent transfers collapse.
 		slices.SortStableFunc(candidates, func(a, b route) int {
-			return cmp.Or(cmp.Compare(a.last().Arrival, b.last().Arrival), cmp.Compare(b[0].Departure, a[0].Departure))
+			return cmp.Or(cmp.Compare(a.last().Arrival, b.last().Arrival),
+				cmp.Compare(b[0].Departure, a[0].Departure),
+				cmp.Compare(b.shortestTransfer(), a.shortestTransfer()))
 		})
 		frontier = nil
 		for _, p := range candidates {
@@ -76,17 +86,7 @@ func search(legs []leg, from, to string, start, gap int) []route {
 		}
 	}
 
-	results := []route{}
-	direct := 0
-	for _, p := range best[to] {
-		if len(p) == 1 {
-			direct++
-			if direct > 3 {
-				continue
-			}
-		}
-		results = append(results, p)
-	}
+	results := append([]route{}, best[to]...)
 	slices.SortStableFunc(results, func(a, b route) int {
 		return cmp.Or(cmp.Compare(a.last().Arrival, b.last().Arrival), cmp.Compare(len(a), len(b)), cmp.Compare(b[0].Departure, a[0].Departure))
 	})

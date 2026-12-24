@@ -144,3 +144,94 @@ func TestEarlyBoarding(t *testing.T) {
 		}
 	}
 }
+
+func TestRouteChoices(t *testing.T) {
+	legs := []leg{
+		{From: north, To: neili, Departure: 10, Arrival: 60, Number: "direct"},
+		{From: north, To: neili, Departure: 20, Arrival: 70, Number: "second"},
+		{From: north, To: neili, Departure: 30, Arrival: 80, Number: "third"},
+		{From: north, To: neili, Departure: 40, Arrival: 90, Number: "fourth"},
+		{From: north, To: neili, Departure: 35, Arrival: 95, Number: "slower"},
+		{From: north, To: beihu, Departure: 15, Arrival: 30, Number: "a"},
+		{From: beihu, To: neili, Departure: 35, Arrival: 60, Number: "b"},
+		{From: north, To: zhongli, Departure: 15, Arrival: 40, Number: "c"},
+		{From: zhongli, To: neili, Departure: 50, Arrival: 60, Number: "d"},
+	}
+	got := search(legs, north, neili, 0, 5)
+	if len(got) != 5 || got[0][0].Number != "direct" || got[1][0].Number != "c" || got[4][0].Number != "fourth" {
+		t.Fatal(got)
+	}
+}
+
+func TestPreviousServiceDate(t *testing.T) {
+	day := time.Now().In(taipei).Format(time.DateOnly)
+	midnight, _ := time.ParseInLocation(time.DateOnly, day, taipei)
+	until := time.Now().Add(time.Hour)
+	source := &tdx{cache: map[string]cached{
+		midnight.AddDate(0, 0, -1).Format(time.DateOnly): {until, []leg{{From: north, To: neili, Departure: 1450, Arrival: 1500, Number: "night"}}},
+		day: {until, nil},
+	}}
+	w := httptest.NewRecorder()
+	server{source: source}.ServeHTTP(w, httptest.NewRequest("GET", "/api?date="+day+"&time=00:05&gap=5", nil))
+	if !strings.Contains(w.Body.String(), `"d":10,"e":60,"no":"night"`) {
+		t.Fatal(w.Body.String())
+	}
+}
+
+// Compare station pruning against all possible connections on a small timetable.
+func TestSearchAgainstEnumeration(t *testing.T) {
+	type timing struct{ depart, arrive, rides int }
+	for _, pair := range [][2]string{{north, neili}, {neili, north}} {
+		a, b := pair[0], pair[1]
+		legs := sample(a, b, 0)
+		for i := 0; i < 7; i++ {
+			for _, l := range sample(a, b, i*18) {
+				l.Number += fmt.Sprintf("-%d", i)
+				legs = append(legs, l)
+			}
+		}
+		for _, gap := range []int{1, 5, 7, 12, 30} {
+			all := map[timing]bool{}
+			var visit func(route)
+			visit = func(p route) {
+				if len(p) > 0 && p.last().To == b {
+					all[timing{p[0].Departure, p.last().Arrival, len(p)}] = true
+					return
+				}
+				if len(p) == 4 {
+					return
+				}
+				for _, l := range legs {
+					if len(p) == 0 && l.From != a {
+						continue
+					}
+					if len(p) > 0 && (l.From != p.last().To || l.Departure < p.last().Arrival+gap || l.Number == p.last().Number) {
+						continue
+					}
+					visit(append(p, l))
+				}
+			}
+			visit(nil)
+			want := map[timing]bool{}
+			for x := range all {
+				want[x] = true
+				for y := range all {
+					if y != x && y.depart >= x.depart && y.arrive <= x.arrive && y.rides <= x.rides {
+						delete(want, x)
+						break
+					}
+				}
+			}
+			for _, p := range search(legs, a, b, 0, gap) {
+				x := timing{p[0].Departure, p.last().Arrival, len(p)}
+				if !want[x] {
+					t.Fatal("redundant", a, gap, p)
+				}
+				delete(want, x)
+			}
+			if len(want) > 0 {
+				t.Fatal("missing", a, gap, want)
+			}
+		}
+	}
+}
