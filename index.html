@@ -14,7 +14,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 em{font: bold 13px system-ui;background:#ffdfbe;color:#7a3909;padding:4px 8px;border-radius:6px;display:inline-block;margin-bottom:8px}
 details:first-child{border:2px solid #ff994c}article{border-top:1px solid #e4ebef;margin-top:12px;padding-top:12px}
 i{font: bold 13px system-ui;color:#106c76;background:#e3f4f4;border-radius:5px;padding:4px 7px;text-align:right}i.fast{color:#ac431c;background:#fff0e7}
-article small{display:block;margin:10px 0;border-left:2px dotted #9bb0be;padding-left:10px}
+article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display:block;margin:10px 0;border-left:2px dotted #9bb0be;padding-left:10px}
 #status{font-weight:600}footer{padding-bottom:30px}a{color:#17677e}
 @media(max-width:500px){form,details{padding:14px}input,select{font-size:13px;padding:4px}summary b{font-size:20px}.line{gap:5px}article .line{font-size:13px}i{max-width:36%}nav button{padding:6px 11px}}
 </style>
@@ -55,7 +55,7 @@ function render(){
  return '<details '+(i?'':'open')+'><summary>'+(i?'':'<em>'+(mode?'篩選中最快':'最快抵達')+(diff>0?' ・ 比最快直達早 '+diff+' 分鐘':'')+'</em>')+
  '<div class="line"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b><span>'+(end(p)-p[0].d)+' 分鐘</span></div><p>'+
  (p.length===1?'直達':'轉乘 '+(p.length-1)+' 次 ・ 經 '+p.slice(1).map(r=>r.x).join('、'))+' ・ '+p.map(r=>r.no).join(' → ')+'</p></summary><article>'+
- p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div>').join('')+'</article></details>'
+ p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div><div class="train">列車起訖 ・ '+r.origin+' → '+r.terminal+'</div>').join('')+'</article></details>'
  }).join('')||'<p>這段時間內沒有符合條件的行程。</p>'
 }
 async function query(){

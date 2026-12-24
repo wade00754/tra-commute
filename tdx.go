@@ -78,7 +78,7 @@ func parse(data timetable) ([]leg, error) {
 			info = row.trainInfo
 		}
 		kind := info.TrainTypeName.Zh_tw
-		if !passenger.MatchString(kind) {
+		if !passenger.MatchString(kind) || len(row.StopTimes) < 2 {
 			continue
 		}
 		kind = shortKind(kind)
@@ -87,6 +87,8 @@ func parse(data timetable) ([]leg, error) {
 			y, _ := b.StopSequence.Int64()
 			return cmp.Compare(x, y)
 		})
+		origin := html.EscapeString(row.StopTimes[0].StationName.Zh_tw)
+		terminal := html.EscapeString(row.StopTimes[len(row.StopTimes)-1].StationName.Zh_tw)
 		prev := 0
 		type boarding struct {
 			name string
@@ -108,7 +110,11 @@ func parse(data timetable) ([]leg, error) {
 				continue
 			}
 			for _, p := range earlier {
-				rows = append(rows, leg{p.name, name, p.dep, arr, html.EscapeString(info.TrainNo), html.EscapeString(kind)})
+				rows = append(rows, leg{
+					From: p.name, To: name, Departure: p.dep, Arrival: arr,
+					Number: html.EscapeString(info.TrainNo), Kind: html.EscapeString(kind),
+					Origin: origin, Terminal: terminal,
+				})
 			}
 			earlier = append(earlier, boarding{name, dep})
 		}

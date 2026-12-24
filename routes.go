@@ -24,6 +24,8 @@ type leg struct {
 	Arrival   int    `json:"e"`
 	Number    string `json:"no"`
 	Kind      string `json:"kind"`
+	Origin    string `json:"origin"`
+	Terminal  string `json:"terminal"`
 }
 type route []leg
 
@@ -97,11 +99,12 @@ func sample(a, b string, start int) []leg {
 		h, c, t = taoyuan, hsinchu, zhongli
 	}
 	legs := []leg{
-		{a, h, 4, 10, "", "區間"}, {h, c, 17, 40, "", "自強"}, {c, b, 46, 52, "", "區間"},
-		{h, t, 16, 49, "", "自強"}, {t, b, 56, 65, "", "區間"}, {a, beihu, 11, 34, "", "區間"},
-		{beihu, b, 41, 68, "", "區間"}, {a, b, 32, 86, "", "區間"}, {a, b, 70, 123, "", "區間快"},
+		{From: a, To: h, Departure: 4, Arrival: 10, Number: "", Kind: "區間"}, {From: h, To: c, Departure: 17, Arrival: 40, Number: "", Kind: "自強"}, {From: c, To: b, Departure: 46, Arrival: 52, Number: "", Kind: "區間"},
+		{From: h, To: t, Departure: 16, Arrival: 49, Number: "", Kind: "自強"}, {From: t, To: b, Departure: 56, Arrival: 65, Number: "", Kind: "區間"}, {From: a, To: beihu, Departure: 11, Arrival: 34, Number: "", Kind: "區間"},
+		{From: beihu, To: b, Departure: 41, Arrival: 68, Number: "", Kind: "區間"}, {From: a, To: b, Departure: 32, Arrival: 86, Number: "", Kind: "區間"}, {From: a, To: b, Departure: 70, Arrival: 123, Number: "", Kind: "區間快"},
 	}
 	for i := range legs {
+		legs[i].Origin, legs[i].Terminal = legs[i].From, legs[i].To
 		legs[i].Departure += start
 		legs[i].Arrival += start
 		legs[i].Number = "D" + strconv.Itoa(i+1)

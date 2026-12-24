@@ -26,12 +26,12 @@ func TestBothDirections(t *testing.T) {
 
 func TestSkipNeedlessTransfers(t *testing.T) {
 	legs := []leg{
-		{north, neili, 1326, 1378, "1288", "區間"},
-		{north, zhongli, 1326, 1374, "1288", "區間"},
-		{zhongli, neili, 1388, 1391, "1048", "區間快"},
-		{north, hsinchu, 1358, 1362, "1847", "區間"},
-		{hsinchu, neili, 1370, 1422, "1298", "區間"},
-		{north, neili, 1376, 1422, "1298", "區間"},
+		{From: north, To: neili, Departure: 1326, Arrival: 1378, Number: "1288", Kind: "區間"},
+		{From: north, To: zhongli, Departure: 1326, Arrival: 1374, Number: "1288", Kind: "區間"},
+		{From: zhongli, To: neili, Departure: 1388, Arrival: 1391, Number: "1048", Kind: "區間快"},
+		{From: north, To: hsinchu, Departure: 1358, Arrival: 1362, Number: "1847", Kind: "區間"},
+		{From: hsinchu, To: neili, Departure: 1370, Arrival: 1422, Number: "1298", Kind: "區間"},
+		{From: north, To: neili, Departure: 1376, Arrival: 1422, Number: "1298", Kind: "區間"},
 	}
 	got := search(legs, north, neili, 1320, 5)
 	if len(got) != 2 || len(got[0]) != 1 || len(got[1]) != 1 {
@@ -41,11 +41,11 @@ func TestSkipNeedlessTransfers(t *testing.T) {
 
 func TestUsefulExpressTransfer(t *testing.T) {
 	legs := []leg{
-		{north, neili, 0, 55, "1", "區間"},
-		{north, "湖口", 0, 15, "1", "區間"},
-		{"湖口", neili, 20, 49, "2", "區間快"},
-		{north, "楊梅", 0, 32, "1", "區間"},
-		{"楊梅", neili, 37, 49, "2", "區間快"},
+		{From: north, To: neili, Departure: 0, Arrival: 55, Number: "1", Kind: "區間"},
+		{From: north, To: "湖口", Departure: 0, Arrival: 15, Number: "1", Kind: "區間"},
+		{From: "湖口", To: neili, Departure: 20, Arrival: 49, Number: "2", Kind: "區間快"},
+		{From: north, To: "楊梅", Departure: 0, Arrival: 32, Number: "1", Kind: "區間"},
+		{From: "楊梅", To: neili, Departure: 37, Arrival: 49, Number: "2", Kind: "區間快"},
 	}
 	got := search(legs, north, neili, 0, 5)
 	if len(got) != 2 || len(got[0]) != 2 || got[0].last().Arrival != 49 || len(got[1]) != 1 {
@@ -75,7 +75,7 @@ func TestGap(t *testing.T) {
 	}
 }
 func TestOvertake(t *testing.T) {
-	legs := append(sample(north, neili, 0), leg{north, neili, 40, 50, "x", "區間快"})
+	legs := append(sample(north, neili, 0), leg{From: north, To: neili, Departure: 40, Arrival: 50, Number: "x", Kind: "區間快"})
 	if search(legs, north, neili, 0, 5)[0][0].Number != "x" {
 		t.Fatal("missed express")
 	}
@@ -92,14 +92,14 @@ func TestTDXMidnightAndCache(t *testing.T) {
 			w.WriteHeader(401)
 			return
 		}
-		fmt.Fprint(w, `{"TrainTimetables":[{"TrainInfo":{"TrainNo":"101","TrainTypeName":{"Zh_tw":"區間"}},"StopTimes":[{"StopSequence":2,"StationName":{"Zh_tw":"內壢"},"ArrivalTime":"00:40"},{"StopSequence":1,"StationName":{"Zh_tw":"北新竹"},"DepartureTime":"23:48"}]}]}`)
+		fmt.Fprint(w, `{"TrainTimetables":[{"TrainInfo":{"TrainNo":"101","TrainTypeName":{"Zh_tw":"區間"}},"StopTimes":[{"StopSequence":4,"StationName":{"Zh_tw":"基隆"},"ArrivalTime":"01:40"},{"StopSequence":1,"StationName":{"Zh_tw":"苗栗"},"DepartureTime":"23:10"},{"StopSequence":3,"StationName":{"Zh_tw":"內壢"},"ArrivalTime":"00:40"},{"StopSequence":2,"StationName":{"Zh_tw":"北新竹"},"DepartureTime":"23:48"}]}]}`)
 	}))
 	defer mock.Close()
 	source := &tdx{base: mock.URL, id: "test", secret: "test", client: mock.Client()}
 	now := time.Now()
 	for range 2 {
 		rows, err := source.daily(t.Context(), now)
-		if err != nil || len(rows) != 1 || rows[0].Arrival != 1480 {
+		if err != nil || len(rows) != 1 || rows[0].Arrival != 1480 || rows[0].Origin != "苗栗" || rows[0].Terminal != "基隆" {
 			t.Fatal(rows, err)
 		}
 	}
