@@ -37,6 +37,20 @@ type timetable struct {
 
 var passenger = regexp.MustCompile("自強|區間|普悠瑪|太魯閣")
 
+func shortKind(kind string) string {
+	switch {
+	case strings.Contains(kind, "普悠瑪"):
+		return "普悠瑪"
+	case strings.Contains(kind, "太魯閣"):
+		return "太魯閣"
+	case strings.Contains(kind, "新自強") || strings.Contains(kind, "自強") && strings.Contains(kind, "3000"):
+		return "新自強"
+	case strings.Contains(kind, "自強"):
+		return "自強"
+	}
+	return kind
+}
+
 func minutes(s string, prev int) (int, error) {
 	parts := strings.Split(s, ":")
 	if len(parts) < 2 {
@@ -67,6 +81,7 @@ func parse(data timetable) ([]leg, error) {
 		if !passenger.MatchString(kind) {
 			continue
 		}
+		kind = shortKind(kind)
 		slices.SortStableFunc(row.StopTimes, func(a, b stop) int {
 			x, _ := a.StopSequence.Int64()
 			y, _ := b.StopSequence.Int64()

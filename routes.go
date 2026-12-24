@@ -15,7 +15,7 @@ const (
 	beihu   = "北湖"
 )
 
-var stations = []string{north, neili, hsinchu, zhongli, taoyuan, beihu}
+var stations = []string{hsinchu, north, "竹北", "新豐", "湖口", beihu, "新富", "富岡", "楊梅", "埔心", zhongli, neili, taoyuan}
 
 type leg struct {
 	From      string `json:"x"`
@@ -30,53 +30,61 @@ type route []leg
 func (p route) last() leg { return p[len(p)-1] }
 
 func search(legs []leg, from, to string, start, gap int) []route {
-	type pair struct{ x, y string }
-	edges := map[pair][]leg{}
+	edges := map[string][]leg{}
 	for _, l := range legs {
-		if l.Departure >= start && l.Arrival > l.Departure && l.Arrival <= start+360 {
-			key := pair{l.From, l.To}
-			edges[key] = append(edges[key], l)
+		if l.Departure >= start && l.Arrival > l.Departure && l.Arrival <= start+360 && l.To != from {
+			edges[l.From] = append(edges[l.From], l)
 		}
 	}
+
+	// At the same station, a later departure from home with an earlier
+	// arrival and no more transfers can make every useful onward connection.
+	best := map[string][]route{}
+	frontier := []route{nil}
+	for rides := 1; rides <= 4 && len(frontier) > 0; rides++ {
+		var candidates []route
+		for _, p := range frontier {
+			x := from
+			if len(p) > 0 {
+				x = p.last().To
+			}
+			for _, l := range edges[x] {
+				if len(p) > 0 && (p.last().Number == l.Number || p.last().Arrival+gap > l.Departure) {
+					continue
+				}
+				candidates = append(candidates, append(slices.Clone(p), l))
+			}
+		}
+		// Process ties latest departure first so equivalent transfers collapse.
+		slices.SortStableFunc(candidates, func(a, b route) int {
+			return cmp.Or(cmp.Compare(a.last().Arrival, b.last().Arrival), cmp.Compare(b[0].Departure, a[0].Departure))
+		})
+		frontier = nil
+		for _, p := range candidates {
+			y := p.last().To
+			if slices.ContainsFunc(best[y], func(q route) bool {
+				return q[0].Departure >= p[0].Departure && q.last().Arrival <= p.last().Arrival
+			}) {
+				continue
+			}
+			best[y] = append(best[y], p)
+			if y != to {
+				frontier = append(frontier, p)
+			}
+		}
+	}
+
 	results := []route{}
-	seen := map[string]bool{from: true}
-	var walk func(string, []route)
-	walk = func(x string, paths []route) {
-		for _, y := range stations {
-			if seen[y] || (len(seen) == 4 && y != to) {
+	direct := 0
+	for _, p := range best[to] {
+		if len(p) == 1 {
+			direct++
+			if direct > 3 {
 				continue
-			}
-			var next []route
-			for _, l := range edges[pair{x, y}] {
-				// For a fixed next train, the latest feasible first departure wins.
-				for _, p := range paths {
-					if len(p) == 0 || (p.last().Number != l.Number && p.last().Arrival+gap <= l.Departure) {
-						next = append(next, append(slices.Clone(p), l))
-						break
-					}
-				}
-			}
-			if len(next) == 0 {
-				continue
-			}
-			slices.SortStableFunc(next, func(a, b route) int {
-				return cmp.Or(cmp.Compare(b[0].Departure, a[0].Departure), cmp.Compare(a.last().Arrival, b.last().Arrival))
-			})
-			if y == to {
-				slices.SortStableFunc(next, func(a, b route) int { return cmp.Compare(a.last().Arrival, b.last().Arrival) })
-				limit := 1
-				if x == from {
-					limit = 3
-				}
-				results = append(results, next[:min(len(next), limit)]...)
-			} else {
-				seen[y] = true
-				walk(y, next)
-				delete(seen, y)
 			}
 		}
+		results = append(results, p)
 	}
-	walk(from, []route{nil})
 	slices.SortStableFunc(results, func(a, b route) int {
 		return cmp.Or(cmp.Compare(a.last().Arrival, b.last().Arrival), cmp.Compare(len(a), len(b)), cmp.Compare(b[0].Departure, a[0].Departure))
 	})

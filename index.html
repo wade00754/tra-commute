@@ -28,7 +28,7 @@ article small{display:block;margin:10px 0;border-left:2px dotted #9bb0be;padding
 <div class="line"><label>出發日期<input required type="date" id="date"></label><label>出發時間<input required type="time" id="time"></label><label>轉乘至少<select id="gap"></select></label></div>
 <div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢最快抵達 →</button></div></form>
 <div id="status" role="status"></div><nav hidden id="tabs"></nav><section id="list"></section>
-<footer><p>依交通部 TDX 台鐵預定班表，查詢出發後 6 小時內抵達的行程。可在新竹、北湖、中壢、桃園換車，最多轉乘 3 次。每種轉乘順序列出最快行程，直達最多列 3 班。</p>
+<footer><p>依交通部 TDX 台鐵預定班表，查詢出發後 6 小時內抵達的行程。比較沿線各站轉乘及新竹、桃園折返，最多轉乘 3 次。若有直達車能同時或更晚出發、同時或更早抵達，就省略該轉乘。直達最多列 3 班。</p>
 <p>未計誤點、月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
 <script>
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0')
@@ -47,9 +47,9 @@ function direction(){
 const end=p=>p.at(-1).e
 function render(){
  const direct=routes.find(p=>p.length===1)
- $('tabs').innerHTML=['全部','直達','經北湖','含自強'].map((s,i)=>'<button class="'+(i===mode?'on':'')+'">'+s+'</button>').join('')
+ $('tabs').innerHTML=['全部','直達','轉乘','含自強'].map((s,i)=>'<button class="'+(i===mode?'on':'')+'">'+s+'</button>').join('')
  Array.from($('tabs').children).forEach((el,i)=>el.onclick=()=>{mode=i;render()})
- const shown=routes.filter(p=>[true,p.length===1,p.some(r=>r.y==='北湖'),p.some(r=>!r.kind.includes('區間'))][mode])
+ const shown=routes.filter(p=>[true,p.length===1,p.length>1,p.some(r=>r.kind.includes('自強'))][mode])
  $('list').innerHTML=shown.map((p,i)=>{
  const diff=direct?end(direct)-end(p):0
  return '<details '+(i?'':'open')+'><summary>'+(i?'':'<em>'+(mode?'篩選中最快':'最快抵達')+(diff>0?' ・ 比最快直達早 '+diff+' 分鐘':'')+'</em>')+
