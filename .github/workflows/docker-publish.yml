@@ -23,9 +23,9 @@ jobs:
       - run: docker compose config -q
       - run: docker build -t tra-commute:smoke .
       - run: |
-          docker run -d --name smoke --read-only --cap-drop ALL -e DEMO=1 -p 127.0.0.1:18080:8080 tra-commute:smoke
-          curl --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 -fsS http://127.0.0.1:18080/health
-          curl -fsS "http://127.0.0.1:18080/api?date=$(TZ=Asia/Taipei date +%F)&time=08:00&gap=5" | jq -e '.demo and (.routes | length > 0)'
+          docker run -d --name smoke --read-only --cap-drop ALL -e DEMO=1 -p 127.0.0.1:8082:8080 tra-commute:smoke
+          curl --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 -fsS http://127.0.0.1:8082/health
+          curl -fsS "http://127.0.0.1:8082/api?date=$(TZ=Asia/Taipei date +%F)&time=08:00&gap=5" | jq -e '.demo and (.routes | length > 0)'
   publish:
     needs: validate
     runs-on: ubuntu-latest

@@ -15,7 +15,7 @@ docker compose pull
 docker compose up -d
 ```
 
-預設 http://127.0.0.1:18080 。推送 main 時 GitHub Actions 會先測試，再發布 linux/amd64 與 linux/arm64 的 latest、main 和提交識別碼標籤。版本標籤可用 v1.0.0 形式。發布不會自動改動 VPS。
+預設 http://127.0.0.1:8082 。推送 main 時 GitHub Actions 會先測試，再發布 linux/amd64 與 linux/arm64 的 latest、main 和提交識別碼標籤。版本標籤可用 v1.0.0 形式。發布不會自動改動 VPS。
 
 ## 從原始碼試跑
 

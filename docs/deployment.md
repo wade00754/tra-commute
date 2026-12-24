@@ -4,7 +4,7 @@
 
 ## 私網部署
 
-目前沿用 pikpak-rss-manager 的方式，由 1Panel 管理 Docker Compose，VPS 上的 Tailscale Serve 負責私網 HTTPS。**忘記網址時**，在 VPS 的 SSH 或 1Panel 主機終端執行 `sudo tailscale serve status`，找到指向 `http://127.0.0.1:18080` 的那一組，複製上方的 HTTPS 網址（含埠號）。
+目前沿用 pikpak-rss-manager 的方式，由 1Panel 管理 Docker Compose，VPS 上的 Tailscale Serve 負責私網 HTTPS。**忘記網址時**，在 VPS 的 SSH 或 1Panel 主機終端執行 `sudo tailscale serve status`，找到指向 `http://127.0.0.1:8082` 的那一組，複製上方的 HTTPS 網址（含埠號）。
 
 ### 1. 在 1Panel 建立編排
 
@@ -22,7 +22,7 @@ TDX_CLIENT_SECRET=
 5. 在 **VPS 主機**執行以下兩項檢查。第一項應回傳 `{"ok":true}`，第二項應列出當天可搭乘路段筆數。只有第二項會實際向 TDX 取資料。
 
 ```sh
-curl -fsS http://127.0.0.1:18080/health
+curl -fsS http://127.0.0.1:8082/health
 sudo docker exec tra-commute-tra-commute-1 /app/tra-commute check-tdx
 ```
 
@@ -30,23 +30,23 @@ sudo docker exec tra-commute-tra-commute-1 /app/tra-commute check-tdx
 
 ### 2. 在 VPS 設定 Tailscale Serve
 
-確認 VPS 已連上自己的 tailnet。先看現有代理和監聽位址，避免覆蓋其他服務。初次設定時，`127.0.0.1:18080` 應由上一步的容器使用。
+確認 VPS 已連上自己的 tailnet。先看現有代理和監聽位址，避免覆蓋其他服務。初次設定時，`127.0.0.1:8082` 應由上一步的容器使用。
 
 ```sh
 sudo tailscale serve status
-sudo ss -lnt 'sport = :18080'
+sudo ss -lnt 'sport = :8082'
 ```
 
 若已有相同代理，直接進行驗證。若尚未使用這個 Serve 埠，執行以下指令。首次使用 HTTPS 時依 Tailscale 提示啟用憑證。
 
 ```sh
-sudo tailscale serve --bg --https=18080 http://127.0.0.1:18080
+sudo tailscale serve --bg --https=8082 http://127.0.0.1:8082
 sudo tailscale serve status
 sudo tailscale funnel status
-sudo ss -lnt 'sport = :18080'
+sudo ss -lnt 'sport = :8082'
 ```
 
-`--bg` 讓代理在背景執行，主機重開後會恢復。確認此入口顯示 **tailnet only**，且只監聽本機回環與 Tailscale 介面。若看到 `0.0.0.0:18080` 或 `[::]:18080`，請檢查埠綁定。不要啟用 Funnel、建立公開網站或開放雲端防火牆的入站埠。
+`--bg` 讓代理在背景執行，主機重開後會恢復。確認此入口顯示 **tailnet only**，且只監聽本機回環與 Tailscale 介面。若看到 `0.0.0.0:8082` 或 `[::]:8082`，請檢查埠綁定。不要啟用 Funnel、建立公開網站或開放雲端防火牆的入站埠。
 
 ### 3. 從手機或電腦驗證
 
@@ -56,20 +56,13 @@ sudo ss -lnt 'sport = :18080'
 
 | 位置 | 目前設定 | 修改方式 |
 | --- | --- | --- |
-| Tailscale 私網入口 | HTTPS `18080` | Serve 的 `--https`，也是瀏覽器網址的埠號 |
-| VPS 本機 | HTTP `127.0.0.1:18080` | Compose 的主機埠與 Serve 的代理目標必須一致 |
+| Tailscale 私網入口 | HTTPS `8082` | Serve 的 `--https`，也是瀏覽器網址的埠號 |
+| VPS 本機 | HTTP `127.0.0.1:8082` | Compose 的主機埠與 Serve 的代理目標必須一致 |
 | 容器內 | HTTP `8080` | Go 服務和健康檢查固定使用，保留 Compose 最右側的 `8080` |
 
-本機和私網入口使用不同位址，可以選相同埠號方便記憶。這台主機的 `8080` 和 `8081` 已有服務，專案預設使用 `18080`。若偏好連號，可以只把私網入口改成 `8082`，Compose 仍保留 `127.0.0.1:18080:8080`。
+本機和私網入口使用不同位址，可以選相同埠號方便記憶。這台主機的 `8080` 和 `8081` 已有服務，專案預設使用 `8082`。日後若要一起換埠，先用 `sudo tailscale serve status` 和 `sudo ss -lnt` 確認新埠可用。在 1Panel 編排修改主機埠並重建，再依上方步驟將 Serve 的 HTTPS 埠和代理目標一起改成新埠。
 
-```sh
-# 先確認 8082 未被占用，再新增入口
-sudo tailscale serve status
-sudo ss -lnt 'sport = :8082'
-sudo tailscale serve --bg --https=8082 http://127.0.0.1:18080
-```
-
-用新網址驗證成功後，再執行 `sudo tailscale serve --https=18080 off` 移除舊入口。不要使用 `tailscale serve reset`，以免一併移除 PikPak 和 1Panel 的代理。詳見 [Tailscale Serve 指令說明](https://tailscale.com/docs/reference/tailscale-cli/serve)。
+用新網址驗證成功後，再執行 `sudo tailscale serve --https=8082 off` 移除舊入口。不要使用 `tailscale serve reset`，以免一併移除 PikPak 和 1Panel 的代理。詳見 [Tailscale Serve 指令說明](https://tailscale.com/docs/reference/tailscale-cli/serve)。
 
 ### 日後更新
 
@@ -91,7 +84,7 @@ docker login ghcr.io -u wade00754
 
 ### 選用 OpenResty
 
-網站反向代理指向 http://127.0.0.1:18080，啟用 HTTPS 與存取驗證。若 OpenResty 使用獨立容器網路，將兩個服務接到同一個 Docker network，再代理到 http://tra-commute:8080。請勿直接公開容器連接埠。
+網站反向代理指向 http://127.0.0.1:8082，啟用 HTTPS 與存取驗證。若 OpenResty 使用獨立容器網路，將兩個服務接到同一個 Docker network，再代理到 http://tra-commute:8080。請勿直接公開容器連接埠。
 
 ### 更新與回復
 
@@ -126,14 +119,14 @@ docker compose exec -T tra-commute /app/tra-commute check-tdx
 
 ### 選用 Caddy 公開網站
 
-預設只監聽 VPS 本機 18080。手機外出使用時，可透過私人 VPN 或在同一台主機設定 Caddy 專屬子網域，建議加上存取驗證以保護 API 額度。將網域 DNS 指向 VPS，開放 80 和 443，使用 `caddy hash-password` 產生密碼雜湊，替換以下網域與 HASH。
+預設只監聽 VPS 本機 8082。手機外出使用時，可透過私人 VPN 或在同一台主機設定 Caddy 專屬子網域，建議加上存取驗證以保護 API 額度。將網域 DNS 指向 VPS，開放 80 和 443，使用 `caddy hash-password` 產生密碼雜湊，替換以下網域與 HASH。
 
 ```caddy
 rail.example.com {
     basic_auth {
         rider HASH
     }
-    reverse_proxy 127.0.0.1:18080
+    reverse_proxy 127.0.0.1:8082
 }
 ```
 
