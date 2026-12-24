@@ -121,3 +121,26 @@ func TestHTTP(t *testing.T) {
 		}
 	}
 }
+
+func TestEarlyBoarding(t *testing.T) {
+	for _, tc := range []struct{ from, to, previous string }{{north, neili, hsinchu}, {neili, north, taoyuan}} {
+		const start = 1430
+		legs := sample(tc.from, tc.to, start)
+		routes := search(legs, tc.from, tc.to, start, 5)
+		later := leg{From: tc.from, To: tc.previous, Departure: start + 15, Arrival: start + 21, Number: "late", Kind: "區間"}
+		legs = append([]leg{later}, legs...)
+		got := earlyBoarding(legs, routes, tc.from, start, 5)
+		if len(got) != 1 || len(got[0]) != 2 || got[0][0] != later || got[0][1].From != tc.previous || got[0][1].Number != "D8" || got[0].last().Arrival != start+86 {
+			t.Fatal(got)
+		}
+		if got := earlyBoarding(legs, routes, tc.from, start, 6); len(got) != 1 || got[0][0].Number != "D1" {
+			t.Fatal(got)
+		}
+		if got := earlyBoarding(legs, routes, tc.from, start+16, 5); len(got) != 0 {
+			t.Fatal(got)
+		}
+		if got := earlyBoarding(legs, routes, tc.from, start, 17); len(got) != 0 {
+			t.Fatal(got)
+		}
+	}
+}

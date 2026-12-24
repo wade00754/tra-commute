@@ -15,6 +15,10 @@ em{font: bold 13px system-ui;background:#ffdfbe;color:#7a3909;padding:4px 8px;bo
 details:first-child{border:2px solid #ff994c}article{border-top:1px solid #e4ebef;margin-top:12px;padding-top:12px}
 i{font: bold 13px system-ui;color:#106c76;background:#e3f4f4;border-radius:5px;padding:4px 7px;text-align:right}i.fast{color:#ac431c;background:#fff0e7}
 article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display:block;margin:10px 0;border-left:2px dotted #9bb0be;padding-left:10px}
+.early details{border:1px solid #99ccc9}
+.early em{background:#e3f4f4;color:#106c76}
+.early h2{font-size:17px;color:#106c76;margin:0}
+.early p{margin:4px 0 10px}
 #status{font-weight:600}footer{padding-bottom:30px}a{color:#17677e}
 @media(max-width:500px){form,details{padding:14px}input,select{font-size:13px;padding:4px}summary b{font-size:20px}.line{gap:5px}article .line{font-size:13px}i{max-width:36%}nav button{padding:6px 11px}}
 </style>
@@ -32,7 +36,7 @@ article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display
 <p>未計誤點、月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
 <script>
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0')
-let rev=localStorage.rev==='1', routes=[],mode=0,seq=0
+let rev=localStorage.rev==='1', routes=[],early=[],mode=0,seq=0
 function clock(n){return (n>=1440?'次日 ':'')+pad(Math.floor(n/60)%24)+':'+pad(n%60)}
 function current(){
  const d=new Date(Date.now()+28800000)
@@ -49,14 +53,21 @@ function render(){
  const direct=routes.find(p=>p.length===1)
  $('tabs').innerHTML=['全部','直達','轉乘','含自強'].map((s,i)=>'<button class="'+(i===mode?'on':'')+'">'+s+'</button>').join('')
  Array.from($('tabs').children).forEach((el,i)=>el.onclick=()=>{mode=i;render()})
- const shown=routes.filter(p=>[true,p.length===1,p.length>1,p.some(r=>r.kind.includes('自強'))][mode])
- $('list').innerHTML=shown.map((p,i)=>{
+ const matches=p=>[true,p.length===1,p.length>1,p.some(r=>r.kind.includes('自強'))][mode]
+ const shown=routes.filter(matches), options=early.filter(matches)
+ const tip=options.length?'<section class="early"><h2>前一站搶位</h2><p>先搭反向車，再換回原班車。抵達時間相同，座位不保證，折返可能需另購票。</p>'+
+ options.map((p,i)=>card(p,i,'<em>先到'+p[0].y+' ・ 換乘 '+p[1].no+' 次 ・ 有 '+(p[1].d-p[0].e)+' 分鐘換車</em>')).join('')+'</section>':''
+ const regular=shown.map((p,i)=>{
  const diff=direct?end(direct)-end(p):0
- return '<details '+(i?'':'open')+'><summary>'+(i?'':'<em>'+(mode?'篩選中最快':'最快抵達')+(diff>0?' ・ 比最快直達早 '+diff+' 分鐘':'')+'</em>')+
+ return card(p,i,(i?'':'<em>'+(mode?'篩選中最快':'最快抵達')+(diff>0?' ・ 比最快直達早 '+diff+' 分鐘':'')+'</em>'))
+ }).join('')
+ $('list').innerHTML=tip+(regular?'<div>'+regular+'</div>':'')||'<p>這段時間內沒有符合條件的行程。</p>'
+}
+function card(p,i,badge){
+ return '<details '+(i?'':'open')+'><summary>'+badge+
  '<div class="line"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b><span>'+(end(p)-p[0].d)+' 分鐘</span></div><p>'+
  (p.length===1?'直達':'轉乘 '+(p.length-1)+' 次 ・ 經 '+p.slice(1).map(r=>r.x).join('、'))+' ・ '+p.map(r=>r.no).join(' → ')+'</p></summary><article>'+
  p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div><div class="train">列車起訖 ・ '+r.origin+' → '+r.terminal+'</div>').join('')+'</article></details>'
- }).join('')||'<p>這段時間內沒有符合條件的行程。</p>'
 }
 async function query(){
  const id=++seq
@@ -69,7 +80,7 @@ async function query(){
  const data=await res.json()
  if(id!==seq)return
  if(data.error)throw Error()
- routes=data.routes;mode=0
+ routes=data.routes;early=data.early;mode=0
  $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':'台鐵預定班表 ・ '+routes.length+' 個行程'
  render()
  }catch{if(id===seq)$('status').textContent='查詢失敗，請確認 TDX 金鑰、額度、日期及網路。'}

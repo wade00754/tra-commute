@@ -93,15 +93,69 @@ func search(legs []leg, from, to string, start, gap int) []route {
 	return results
 }
 
+// Boarding the same train one station earlier never improves arrival time,
+// so look for these alternatives after the normal search has pruned ties.
+func earlyBoarding(legs []leg, routes []route, from string, start, gap int) []route {
+	previous := hsinchu
+	if from == neili {
+		previous = taoyuan
+	}
+	var feeders []leg
+	type ride struct {
+		number, to string
+		arrival    int
+	}
+	onward := map[ride]leg{}
+	for _, l := range legs {
+		if l.Departure < start || l.Arrival <= l.Departure {
+			continue
+		}
+		if l.From == from && l.To == previous {
+			feeders = append(feeders, l)
+		}
+		if l.From == previous {
+			onward[ride{l.Number, l.To, l.Arrival}] = l
+		}
+	}
+	results := []route{}
+	for _, p := range routes {
+		first := p[0]
+		if len(p) >= 4 || first.To == previous || first.Kind != "區間" && first.Kind != "區間快" {
+			continue
+		}
+		train, ok := onward[ride{first.Number, first.To, first.Arrival}]
+		if !ok || train.Departure >= first.Departure {
+			continue
+		}
+		var best leg
+		for _, f := range feeders {
+			if f.Number != train.Number && f.Arrival+gap <= train.Departure &&
+				(best.To == "" || f.Departure > best.Departure) {
+				best = f
+			}
+		}
+		if best.To != "" {
+			results = append(results, append(route{best, train}, p[1:]...))
+		}
+	}
+	return results
+}
+
 func sample(a, b string, start int) []leg {
 	h, c, t := hsinchu, zhongli, taoyuan
 	if a == neili {
 		h, c, t = taoyuan, hsinchu, zhongli
 	}
 	legs := []leg{
-		{From: a, To: h, Departure: 4, Arrival: 10, Number: "", Kind: "區間"}, {From: h, To: c, Departure: 17, Arrival: 40, Number: "", Kind: "自強"}, {From: c, To: b, Departure: 46, Arrival: 52, Number: "", Kind: "區間"},
-		{From: h, To: t, Departure: 16, Arrival: 49, Number: "", Kind: "自強"}, {From: t, To: b, Departure: 56, Arrival: 65, Number: "", Kind: "區間"}, {From: a, To: beihu, Departure: 11, Arrival: 34, Number: "", Kind: "區間"},
-		{From: beihu, To: b, Departure: 41, Arrival: 68, Number: "", Kind: "區間"}, {From: a, To: b, Departure: 32, Arrival: 86, Number: "", Kind: "區間"}, {From: a, To: b, Departure: 70, Arrival: 123, Number: "", Kind: "區間快"},
+		{From: a, To: h, Departure: 4, Arrival: 10, Kind: "區間"},
+		{From: h, To: c, Departure: 17, Arrival: 40, Kind: "自強"},
+		{From: c, To: b, Departure: 46, Arrival: 52, Kind: "區間"},
+		{From: h, To: t, Departure: 16, Arrival: 49, Kind: "自強"},
+		{From: t, To: b, Departure: 56, Arrival: 65, Kind: "區間"},
+		{From: a, To: beihu, Departure: 11, Arrival: 34, Kind: "區間"},
+		{From: beihu, To: b, Departure: 41, Arrival: 68, Kind: "區間"},
+		{From: a, To: b, Departure: 32, Arrival: 86, Kind: "區間"},
+		{From: a, To: b, Departure: 70, Arrival: 123, Kind: "區間快"},
 	}
 	for i := range legs {
 		legs[i].Origin, legs[i].Terminal = legs[i].From, legs[i].To
@@ -109,5 +163,8 @@ func sample(a, b string, start int) []leg {
 		legs[i].Arrival += start
 		legs[i].Number = "D" + strconv.Itoa(i+1)
 	}
-	return legs
+	legs[7].Origin = h
+	early := legs[7]
+	early.From, early.Departure = h, start+26
+	return append(legs, early)
 }

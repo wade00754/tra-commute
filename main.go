@@ -70,7 +70,11 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	json.NewEncoder(w).Encode(map[string]any{"demo": s.demo, "routes": search(legs, a, b, start, gap)})
+	routes := search(legs, a, b, start, gap)
+	json.NewEncoder(w).Encode(map[string]any{
+		"demo": s.demo, "routes": routes,
+		"early": earlyBoarding(legs, routes, a, start, gap),
+	})
 }
 
 func main() {
