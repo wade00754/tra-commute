@@ -2,3 +2,4 @@
 !go.mod
 !*.go
 !index.html
+!favicon.svg

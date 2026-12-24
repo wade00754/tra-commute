@@ -14,6 +14,10 @@ import (
 
 //go:embed index.html
 var page []byte
+
+//go:embed favicon.svg
+var favicon []byte
+
 var taipei = time.FixedZone("Asia/Taipei", 8*3600)
 
 type server struct {
@@ -28,6 +32,10 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/":
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(page)
+		return
+	case "/favicon.svg":
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Write(favicon)
 		return
 	case "/health":
 		fmt.Fprint(w, `{"ok":true}`)

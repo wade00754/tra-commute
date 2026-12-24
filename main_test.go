@@ -113,7 +113,7 @@ func TestHTTP(t *testing.T) {
 		url  string
 		code int
 		body string
-	}{{"/", 200, "竹壢快線"}, {"/health", 200, "ok"}, {path + "0", 400, "invalid"}, {path + "5&rev=1", 200, `"x":"內壢"`}} {
+	}{{"/", 200, "竹壢快線"}, {"/", 200, "/favicon.svg"}, {"/favicon.svg", 200, "<svg"}, {"/health", 200, "ok"}, {path + "0", 400, "invalid"}, {path + "5&rev=1", 200, `"x":"內壢"`}} {
 		w := httptest.NewRecorder()
 		server{demo: true}.ServeHTTP(w, httptest.NewRequest("GET", tc.url, nil))
 		if w.Code != tc.code || !strings.Contains(w.Body.String(), tc.body) {
