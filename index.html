@@ -13,7 +13,7 @@ button,input,select{font:inherit;color:inherit;border:0;border-radius:10px;curso
 .fields{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
 .fields label{position:relative;min-width:0;border:1px solid #d6e1e7;border-radius:12px;background:#f6f9fa;padding:7px 10px;cursor:pointer}
 .fields label:focus-within{outline:2px solid #14758a}
-.fields label:after,summary:after{content:"";width:6px;height:6px;border:solid #557284;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;right:11px;bottom:18px}
+.fields label:after{content:"";width:6px;height:6px;border:solid #557284;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;right:11px;bottom:18px}
 .fields b{display:block;color:#153850;font-size:16px}
 .fields input,.fields select{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;z-index:1;font-size:16px}
 input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
@@ -23,12 +23,14 @@ nav:empty,#status:empty{display:none}
 nav button{background:none;flex:1;padding:9px 0;font-size:14px}
 nav .on{background:#153850;color:white;font-weight:600}
 .trip{border-radius:16px;overflow:hidden;background:white;margin:0 0 12px;box-shadow:0 2px 10px #142d460b;border:1px solid #dbe5ea}
-.trip:first-child{border-color:#ff994c}
+.trip{border-left:5px solid #7893aa}
+.trip.rapid{border-left-color:#3281d0}
+.trip.express{border-left-color:#e87834}
 details{background:transparent;padding:0;margin:0;box-shadow:none}
 summary{position:relative;cursor:pointer;list-style:none;padding:14px 40px 14px 16px}
 summary::-webkit-details-marker{display:none}
-summary:after{bottom:50%;right:18px}
-details[open]>summary:after{transform:rotate(225deg)}
+summary:after{content:"";position:absolute;right:11px;top:50%;transform:translateY(-50%);width:12px;height:7px;background:#547287;clip-path:polygon(0 20%,12% 0,50% 68%,88% 0,100% 20%,50% 100%)}
+details[open]>summary:after{transform:translateY(-50%) rotate(180deg)}
 .times,.meta,.train,.ride,.leg{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
 summary{display:grid;grid-template-columns:266px minmax(0,1fr);align-items:center;gap:6px 10px;font-variant-numeric:tabular-nums}
 .duration{white-space:nowrap}
@@ -39,38 +41,43 @@ summary{display:grid;grid-template-columns:266px minmax(0,1fr);align-items:cente
 .meta .train{flex-basis:100%;font-size:13px}
 .number,.ride span{white-space:nowrap}
 em,i{font:600 13px system-ui;padding:4px 7px;border-radius:6px;white-space:nowrap}
-em{background:#ffebd5;color:#873900}
+em{background:#ffedac;color:#785400}
 i{background:#e3f4f4;color:#10646b}
-i.fast{background:#fff0e7;color:#a03e19}
+i.rapid{background:#e1eeff;color:#1359a2}
+i.express{background:#fff0e7;color:#a03e19}
 .train{font-size:13px;color:#526a7a;gap:6px}
 .number{font-size:inherit;font-weight:500;padding:2px 5px}
 .leg{justify-content:space-between;gap:4px 12px}
 .ride{font-size:18px;font-weight:700;color:#112f49;font-variant-numeric:tabular-nums;gap:5px}
 article{margin:0 16px;border-top:1px solid #e3eaee;padding:13px 0}
 .wait{font-size:13px;color:#586f7e;margin:8px 0;padding-left:10px;border-left:2px dotted #8da4ad}
-.early{background:#f1effc;color:#514984;border-radius:0;border-bottom:1px solid #dedaf3}
-.early summary{grid-template-columns:5em minmax(0,1fr) 5em;font-size:14px;padding-block:11px}
-.early article{border-color:#dedaf3}
+.early{background:#f0f6df;color:#415f19;border-radius:0}
+.early summary{grid-template-columns:5em minmax(0,1fr) 5em;font-size:14px;padding:11px 33px 11px 16px}
+.early summary:after{background:currentColor}
+.early article{border-color:#dbe9bd}
 footer{padding-bottom:24px}a{color:#17677e}
 @media(max-width:680px){
- .trip>details:not(.early)>summary{grid-template-columns:minmax(0,1fr)}
- summary:after{top:23px;bottom:auto}
+ .trip>details:not(.early)>summary{grid-template-columns:minmax(0,1fr) auto;column-gap:6px}
+ .meta{display:contents}
+ .meta>b{font-size:14px;color:#526a7a;text-align:right;text-wrap:balance}
+ .meta .train{grid-column:1/-1}
+ .early summary{grid-template-columns:auto 1fr auto;column-gap:8px;white-space:nowrap;font-size:13px;min-height:44px;padding:9px 32px 9px 12px}
+ .onward{display:none}
+ .times:has(em){gap:5px}
 }
 @media(max-width:500px){
  main{padding:0 10px}form{padding:13px}.fields{gap:5px}.fields label{padding:6px 7px}
  .fields label:after{right:8px;bottom:16px}
  .fields b{font-size:15px}
- summary{padding:12px 30px 12px 12px}summary:after{right:13px}
- article{margin:0 12px}.times b{font-size:20px}.times,.early summary{gap:5px 7px}
+ summary{padding:12px 30px 12px 12px}
+ article{margin:0 12px}.times b{font-size:20px}.times{gap:5px 7px}
  .ride{font-size:16px;gap:4px}.leg{column-gap:8px}.train{font-size:12px}
 }
-@media(max-width:440px){
- .early summary{grid-template-columns:1fr auto;row-gap:2px}
- .early summary>span:first-of-type{grid-area:2/1/3/-1}
- .early summary:after{top:17px}
-}
 @media(max-width:360px){
- .fields label:after{display:none}.times b{font-size:18px}.fields b{font-size:14px}
+ .early summary{font-size:12px;column-gap:5px;padding-inline:8px 29px}
+ .meta>b,.duration{font-size:12px}
+ .times{gap:4px}.times em{padding:3px 4px;font-size:12px}
+ .fields label:after{display:none}.times b{font-size:17px}.fields b{font-size:14px}
  .meta .train{column-gap:3px;font-size:12px}
 }
 
@@ -146,7 +153,8 @@ function direction(){
  $('to').textContent=rev?'北新竹':'內壢'
 }
 const end=p=>p.at(-1).e
-const number=r=>'<i class="number'+(r.kind.includes('區間')?'':' fast')+'">'+r.kind+r.no+'</i>'
+const trainClass=r=>r.kind.includes('區間快')?'rapid':r.kind.includes('區間')?'local':'express'
+const number=r=>'<i class="number '+trainClass(r)+'">'+r.kind+r.no+'</i>'
 function train(r){
  return '<div class="train">'+number(r)+'<span>'+r.origin+' → '+r.terminal+'</span></div>'
 }
@@ -159,7 +167,7 @@ function steps(p){
 }
 function boarding(p){
  const [feed,next]=p
- return '<details class="early"><summary><b>'+feed.y+'搶位</b><span>'+clock(feed.d)+' 搭 '+number(feed)+' → '+number(next)+'</span><span>換車 '+(next.d-feed.e)+' 分</span></summary><article>'+steps(p)+'</article></details>'
+ return '<details class="early"><summary><b>'+feed.y+'搶位</b><span>'+clock(feed.d)+' 搭 '+number(feed)+'<span class="onward"> → '+number(next)+'</span></span><span>換車 '+(next.d-feed.e)+' 分</span></summary><article>'+steps([feed])+'</article></details>'
 }
 function card(p,first){
  const duration='<span class="duration">'+(end(p)-p[0].d)+' 分</span>'
@@ -181,7 +189,9 @@ function render(){
  const shown=routes.filter(p=>[true,p.length===1,p.length>1,p.some(r=>r.kind.includes('自強'))][mode])
  $('list').innerHTML=shown.map((p,i)=>{
   const option=options.get(key(p))
-  return '<div class="trip">'+(option?boarding(option):'')+card(p,i===0)+'</div>'
+  const types=p.map(trainClass)
+  const stripe=types.includes('express')?'express':types.includes('rapid')?'rapid':'local'
+  return '<div class="trip '+stripe+'">'+(option?boarding(option):'')+card(p,i===0)+'</div>'
  }).join('')||'<p>沒有符合條件的班次。</p>'
 }
 async function query(){
