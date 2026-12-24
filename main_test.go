@@ -95,13 +95,18 @@ func TestTDXMidnightAndCache(t *testing.T) {
 		fmt.Fprint(w, `{"TrainTimetables":[{"TrainInfo":{"TrainNo":"101","TrainTypeName":{"Zh_tw":"區間"}},"StopTimes":[{"StopSequence":4,"StationName":{"Zh_tw":"基隆"},"ArrivalTime":"01:40"},{"StopSequence":1,"StationName":{"Zh_tw":"苗栗"},"DepartureTime":"23:10"},{"StopSequence":3,"StationName":{"Zh_tw":"內壢"},"ArrivalTime":"00:40"},{"StopSequence":2,"StationName":{"Zh_tw":"北新竹"},"DepartureTime":"23:48"}]}]}`)
 	}))
 	defer mock.Close()
-	source := &tdx{base: mock.URL, id: "test", secret: "test", client: mock.Client()}
+	dir := t.TempDir()
+	source := &tdx{cacheDir: dir, base: mock.URL, id: "test", secret: "test", client: mock.Client()}
 	now := time.Now()
 	for range 2 {
 		rows, err := source.daily(t.Context(), now)
 		if err != nil || len(rows) != 1 || rows[0].Arrival != 1480 || rows[0].Origin != "苗栗" || rows[0].Terminal != "基隆" {
 			t.Fatal(rows, err)
 		}
+	}
+	restarted := &tdx{cacheDir: dir}
+	if rows, err := restarted.daily(t.Context(), now); err != nil || len(rows) != 1 || rows[0].Arrival != 1480 {
+		t.Fatal(rows, err)
 	}
 	if calls.Load() != 2 {
 		t.Fatal(calls.Load())

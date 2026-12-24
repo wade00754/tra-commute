@@ -125,16 +125,13 @@ func parse(data timetable) ([]leg, error) {
 	return rows, nil
 }
 
-type cached struct {
-	until time.Time
-	legs  []leg
-}
 type tdx struct {
 	base, id, secret, token string
 	client                  *http.Client
 	mu                      sync.Mutex
 	expiry                  time.Time
-	cache                   map[string]cached
+	cache                   map[string][]leg
+	cacheDir                string
 }
 
 func (t *tdx) fetch(req *http.Request, out any) error {
@@ -151,11 +148,29 @@ func (t *tdx) fetch(req *http.Request, out any) error {
 func (t *tdx) daily(ctx context.Context, day time.Time) ([]leg, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	key := day.Format(time.DateOnly)
-	now := time.Now()
-	if c := t.cache[key]; now.Before(c.until) {
-		return c.legs, nil
+	key := day.In(taipei).Format(time.DateOnly)
+	if rows := t.cache[key]; rows != nil {
+		return rows, nil
 	}
+	t.prune(time.Now().In(taipei).Format(time.DateOnly))
+	if t.cache == nil {
+		t.cache = make(map[string][]leg)
+	}
+	if t.cacheDir != "" {
+		if rows := t.load(key); rows != nil {
+			t.cache[key] = rows
+			return rows, nil
+		}
+	}
+	rows, err := t.download(ctx, key)
+	if err == nil {
+		t.cache[key] = rows
+	}
+	return rows, err
+}
+
+func (t *tdx) download(ctx context.Context, key string) ([]leg, error) {
+	now := time.Now()
 	if t.id == "" || t.secret == "" {
 		return nil, errors.New("missing TDX credentials")
 	}
@@ -192,14 +207,8 @@ func (t *tdx) daily(ctx context.Context, day time.Time) ([]leg, error) {
 	if err != nil {
 		return nil, err
 	}
-	if t.cache == nil {
-		t.cache = make(map[string]cached)
+	if t.cacheDir != "" {
+		t.save(key, data)
 	}
-	for k, c := range t.cache {
-		if now.After(c.until) {
-			delete(t.cache, k)
-		}
-	}
-	t.cache[key] = cached{now.Add(time.Hour), rows}
 	return rows, nil
 }

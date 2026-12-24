@@ -106,6 +106,7 @@ func main() {
 		}
 		return
 	}
+	source.cacheDir = os.Getenv("TDX_CACHE_DIR")
 	srv := http.Server{Addr: ":8080", Handler: server{os.Getenv("DEMO") == "1", source}, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }
