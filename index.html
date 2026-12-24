@@ -4,24 +4,60 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f6;color:#162f46;font:15px/1.6 system-ui,sans-serif}main,header{max-width:760px;margin:auto;padding:0 16px}aside{background:#112f49;color:white}
 header{position:relative;padding-top:26px;height:195px;overflow:hidden}svg{position:absolute;right:0;bottom:54px;width:48%}h1{margin:5px 0;font-size:32px;letter-spacing:3px}small,label,p{font-size:13px;color:#566b7c}header small{letter-spacing:3px;color:#ffbd79}
-form,details{background:white;border-radius:18px;padding:20px;box-shadow:0 4px 18px #142d460b;margin-bottom:14px}
+form{background:white;border-radius:18px;padding:20px;box-shadow:0 4px 18px #142d460b;margin-bottom:14px}
 form{position:relative;margin-top:-55px}.row,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 button,input,select{font:inherit;color:inherit;border:0;border-radius:10px;cursor:pointer;background:#edf2f5;padding:10px}button:hover{filter:brightness(.94)}
 #swap{border-radius:50%;width:44px;height:44px;padding:0;font-size:24px}
 .row strong{font-size:25px;flex:1;text-align:center}.row{border-bottom:1px dashed #cfdae1;padding-bottom:14px;margin-bottom:14px}
-label{flex:1;min-width:0}label:first-child{flex:1.45}input,select{display:block;width:100%;min-width:0;font-size:15px;margin-top:4px;color:#122e47;height:44px;padding:7px}
-#go{background:#ff994c;color:#162b40;flex:1;font-weight:bold}form .line:last-child{margin-top:16px}nav{justify-content:flex-start;margin:18px 0}nav button{padding:6px 14px;border-radius:30px;background:#dfe8ed;font-size:14px}.on{background:#153850;color:white}
-summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'展開行程 ＋';font-size:13px;color:#496476}details[open] summary:after{content:'收合行程 −'}summary b{font-size:24px;letter-spacing:-.6px}summary p{margin:6px 0}
-em{font: bold 13px system-ui;background:#ffdfbe;color:#7a3909;padding:4px 8px;border-radius:6px;display:inline-block;margin-bottom:8px}
-details:first-child{border:2px solid #ff994c}article{border-top:1px solid #e4ebef;margin-top:12px;padding-top:12px}
-i{font: bold 13px system-ui;color:#106c76;background:#e3f4f4;border-radius:5px;padding:4px 7px;text-align:right}i.fast{color:#ac431c;background:#fff0e7}
-article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display:block;margin:10px 0;border-left:2px dotted #9bb0be;padding-left:10px}
-.early details{border:1px solid #99ccc9}
-.early em{background:#e3f4f4;color:#106c76}
-.early h2{font-size:17px;color:#106c76;margin:0}
-.early p{margin:4px 0 10px}
-#status{font-weight:600}footer{padding-bottom:30px}a{color:#17677e}
-@media(max-width:500px){form,details{padding:14px}input,select{font-size:13px;padding:4px}summary b{font-size:20px}.line{gap:5px}article .line{font-size:13px}i{max-width:36%}nav button{padding:6px 11px}}
+
+.fields{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.fields label{position:relative;min-width:0;border:1px solid #d6e1e7;border-radius:12px;background:#f6f9fa;padding:7px 10px;cursor:pointer}
+.fields label:focus-within{outline:2px solid #14758a}
+.fields label:after,summary:after{content:"";width:6px;height:6px;border:solid #557284;border-width:0 2px 2px 0;transform:rotate(45deg);position:absolute;right:11px;bottom:18px}
+.fields b{display:block;color:#153850;font-size:16px}
+.fields input,.fields select{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;z-index:1;font-size:16px}
+input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+#go{background:#ff994c;font-weight:700;flex:1}form .line{margin-top:12px}
+nav{background:#e3eaee;border-radius:13px;padding:4px;margin:12px 0;gap:2px}
+nav:empty,#status:empty{display:none}
+nav button{background:none;flex:1;padding:9px 0;font-size:14px}
+nav .on{background:#153850;color:white;font-weight:600}
+.trip{border-radius:16px;overflow:hidden;background:white;margin:0 0 12px;box-shadow:0 2px 10px #142d460b;border:1px solid #dbe5ea}
+.trip:first-child{border-color:#ff994c}
+details{background:transparent;padding:0;margin:0;box-shadow:none}
+summary{position:relative;cursor:pointer;list-style:none;padding:14px 40px 14px 16px}
+summary::-webkit-details-marker{display:none}
+summary:after{bottom:50%;right:18px}
+details[open]>summary:after{transform:rotate(225deg)}
+.times,.meta,.train,.ride,.early summary{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.times b{font-size:22px;line-height:1.25;letter-spacing:-.5px}
+.times span,.meta{font-size:14px;color:#526a7a}
+.meta span{font-size:13px;color:#166a71}
+details[open] .meta span{display:none}
+.times span{margin-left:auto}
+em,i{font:600 13px system-ui;padding:4px 7px;border-radius:6px;white-space:nowrap}
+em{background:#ffebd5;color:#873900}
+i{background:#e3f4f4;color:#10646b}
+i.fast{background:#fff0e7;color:#a03e19}
+.train,.meta{margin-top:7px}
+.train strong{font-size:16px}
+.ride{font-size:15px;color:#37536a;font-variant-numeric:tabular-nums}
+article{margin:0 16px;border-top:1px solid #e3eaee;padding:4px 0 13px}
+article .train{margin-bottom:4px}
+.wait{font-size:13px;color:#586f7e;margin:8px 0;padding-left:10px;border-left:2px dotted #8da4ad}
+.early{background:#e4f5f1;color:#0b635f;border-radius:0;border-bottom:1px solid #c3e7df}
+.early summary{font-size:14px;padding-block:11px}
+.early article{border-color:#c3e7df}
+footer{padding-bottom:24px}a{color:#17677e}
+@media(max-width:500px){
+ main{padding:0 10px}form{padding:13px}.fields{gap:5px}.fields label{padding:6px 7px}
+ .fields label:after{right:8px;bottom:16px}
+ .fields b{font-size:15px}
+ summary{padding:12px 30px 12px 12px}summary:after{right:13px}
+ article{margin:0 12px}.times b{font-size:20px}.times,.early summary{gap:5px 7px}
+}
+@media(max-width:360px){.fields label:after{display:none}.times b{font-size:18px}.fields b{font-size:14px}}
+
 </style>
 <aside><header><small>TRA　/　通勤時刻表</small><h1>竹壢快線</h1>
 <svg viewBox="0 0 360 124" aria-hidden="true">
@@ -56,45 +92,77 @@ article .train{color:#566b7c;font-size:13px;margin-top:3px}article small{display
 <path fill="#324450" d="M75 101h72l-6 9H81z"/><rect x="99" y="97" width="22" height="11" rx="3" fill="#101d29"/>
 <path stroke="#9cb4c6" stroke-width="3" d="M25 114H360M49 121H360"/></svg></header></aside>
 <main><form id="form"><div class="row"><strong id="from"></strong><button type="button" id="swap" aria-label="交換起訖站">⇄</button><strong id="to"></strong></div>
-<div class="line"><label>出發日期<input required type="date" id="date"></label><label>出發時間<input required type="time" id="time"></label><label>轉乘至少<select id="gap"></select></label></div>
-<div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢最快抵達 →</button></div></form>
-<div id="status" role="status"></div><nav hidden id="tabs"></nav><section id="list"></section>
-<footer><p>依交通部 TDX 台鐵預定班表，查詢出發後 6 小時內抵達的行程。比較沿線各站轉乘及新竹、桃園折返，最多轉乘 3 次。若有直達車能同時或更晚出發、同時或更早抵達，就省略該轉乘。直達最多列 3 班。</p>
-<p>未計誤點、月台距離與餘票。折返可能需另購票，部分自強號須對號入座，請先向 <a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 確認。</p></footer></main>
+<div class="fields">
+<label>出發日期<b id="dayText" aria-hidden="true"></b><select id="date" required></select></label>
+<label>出發時間<b id="timeText" aria-hidden="true"></b><input required type="time" id="time"></label>
+<label>轉乘至少<b id="gapText" aria-hidden="true"></b><select id="gap"></select></label>
+</div>
+<div class="line"><button type="button" id="now">現在出發</button><button id="go">查詢班次</button></div></form>
+<div id="status" role="status"></div><nav id="tabs" aria-label="篩選行程"></nav><section id="list"></section>
+<footer><p><a href="https://www.railway.gov.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a> 預定班表 · 6 小時內抵達 · 折返可能需另購票，座位不保證。</p></footer></main>
 <script>
 const $=id=>document.getElementById(id), pad=n=>String(n).padStart(2,'0')
 let rev=localStorage.rev==='1', routes=[],early=[],mode=0,seq=0
 function clock(n){return (n>=1440?'次日 ':'')+pad(Math.floor(n/60)%24)+':'+pad(n%60)}
 function current(){
  const d=new Date(Date.now()+28800000)
- $('date').min=$('date').value=d.toISOString().slice(0,10)
- $('date').max=new Date(+d+604800000).toISOString().slice(0,10)
+ $('date').replaceChildren()
+ for(let i=0;i<=7;i++){
+  const day=new Date(+d+i*86400000)
+  const name=day.getUTCMonth()+1+'/'+day.getUTCDate()+' '+'日一二三四五六'[day.getUTCDay()]
+  const option=new Option((['今天 ','明天 '][i]||'')+name,day.toISOString().slice(0,10))
+  option.dataset.short=name
+  $('date').add(option)
+ }
  $('time').value=d.toISOString().slice(11,16)
+ fields()
+}
+function fields(){
+ $('dayText').textContent=$('date').selectedOptions[0].dataset.short
+ $('timeText').textContent=$('time').value||'--:--'
+ $('gapText').textContent=$('gap').value+' 分'
+}
+$('time').onclick=function(){
+ try{this.showPicker?.()}catch{} // Native controls handle browsers without showPicker.
 }
 function direction(){
  $('from').textContent=rev?'內壢':'北新竹'
  $('to').textContent=rev?'北新竹':'內壢'
 }
 const end=p=>p.at(-1).e
-function render(){
- const direct=routes.find(p=>p.length===1)
- $('tabs').innerHTML=['全部','直達','轉乘','含自強'].map((s,i)=>'<button class="'+(i===mode?'on':'')+'">'+s+'</button>').join('')
- Array.from($('tabs').children).forEach((el,i)=>el.onclick=()=>{mode=i;render()})
- const matches=p=>[true,p.length===1,p.length>1,p.some(r=>r.kind.includes('自強'))][mode]
- const shown=routes.filter(matches), options=early.filter(matches)
- const tip=options.length?'<section class="early"><h2>前一站搶位</h2><p>先搭反向車，再換回原班車。抵達時間相同，座位不保證，折返可能需另購票。</p>'+
- options.map((p,i)=>card(p,i,'<em>先到'+p[0].y+' ・ 換乘 '+p[1].no+' 次 ・ 有 '+(p[1].d-p[0].e)+' 分鐘換車</em>')).join('')+'</section>':''
- const regular=shown.map((p,i)=>{
- const diff=direct?end(direct)-end(p):0
- return card(p,i,(i?'':'<em>'+(mode?'篩選中最快':'最快抵達')+(diff>0?' ・ 比最快直達早 '+diff+' 分鐘':'')+'</em>'))
- }).join('')
- $('list').innerHTML=tip+(regular?'<div>'+regular+'</div>':'')||'<p>這段時間內沒有符合條件的行程。</p>'
+function train(r){
+ return '<div class="train"><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i><strong>'+r.origin+' → '+r.terminal+'</strong></div>'
 }
-function card(p,i,badge){
- return '<details '+(i?'':'open')+'><summary>'+badge+
- '<div class="line"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b><span>'+(end(p)-p[0].d)+' 分鐘</span></div><p>'+
- (p.length===1?'直達':'轉乘 '+(p.length-1)+' 次 ・ 經 '+p.slice(1).map(r=>r.x).join('、'))+' ・ '+p.map(r=>r.no).join(' → ')+'</p></summary><article>'+
- p.map((r,j)=>(j?'<small>'+r.x+' 換車 ・ '+(r.d-p[j-1].e)+' 分鐘</small>':'')+'<div class="line"><strong>'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</strong><i class="'+(r.kind.includes('區間')?'':'fast')+'">'+r.kind+' '+r.no+'</i></div><div class="train">列車起訖 ・ '+r.origin+' → '+r.terminal+'</div>').join('')+'</article></details>'
+function ride(r){
+ return '<div class="ride">'+clock(r.d)+' '+r.x+' → '+clock(r.e)+' '+r.y+'</div>'
+}
+function steps(p){
+ return p.map((r,j)=>(j?'<div class="wait">'+r.x+' 換車 '+(r.d-p[j-1].e)+' 分</div>':'')+train(r)+ride(r)).join('')
+}
+function boarding(p){
+ const [feed,next]=p
+ return '<details class="early"><summary><b>'+feed.y+'搶位</b><span>'+clock(feed.d)+' 搭 '+feed.no+' → '+next.no+'</span><span>換車 '+(next.d-feed.e)+' 分</span></summary><article>'+steps(p)+'</article></details>'
+}
+function card(p,first){
+ const summary='<div class="times"><b>'+clock(p[0].d)+' → '+clock(end(p))+'</b>'+(first?'<em>最快</em>':'')+'<span>'+(end(p)-p[0].d)+' 分</span></div>'
+ const info=p.length===1?train(p[0]):'<div class="meta"><b>'+p.slice(1).map(r=>r.x).join('、')+'轉乘</b><span>'+p.map(r=>r.no).join(' → ')+'</span></div>'
+ const body=p.length===1?ride(p[0]):steps(p)
+ return '<details '+(first&&p.length>1?'open':'')+'><summary>'+summary+info+'</summary><article>'+body+'</article></details>'
+}
+// The first ride starts one station earlier. Match its destination and
+// arrival plus every later connection, even when two routes share a train.
+function key(p){
+ return JSON.stringify(p.map(r=>[r.no,r.y,r.e]))
+}
+function render(){
+ $('tabs').innerHTML=['全部','直達','轉乘','含自強'].map((s,i)=>'<button aria-pressed="'+(i===mode)+'" class="'+(i===mode?'on':'')+'">'+s+'</button>').join('')
+ Array.from($('tabs').children).forEach((el,i)=>el.onclick=()=>{mode=i;render()})
+ const options=new Map(early.map(p=>[key(p.slice(1)),p]))
+ const shown=routes.filter(p=>[true,p.length===1,p.length>1,p.some(r=>r.kind.includes('自強'))][mode])
+ $('list').innerHTML=shown.map((p,i)=>{
+  const option=options.get(key(p))
+  return '<div class="trip">'+(option?boarding(option):'')+card(p,i===0)+'</div>'
+ }).join('')||'<p>沒有符合條件的班次。</p>'
 }
 async function query(){
  const id=++seq
@@ -108,14 +176,14 @@ async function query(){
  if(id!==seq)return
  if(data.error)throw Error()
  routes=data.routes;early=data.early;mode=0
- $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':'台鐵預定班表 ・ '+routes.length+' 個行程'
+ $('status').textContent=data.demo?'示範資料 ・ 虛構班次，請勿用於搭車':''
  render()
  }catch{if(id===seq)$('status').textContent='查詢失敗，請確認 TDX 金鑰、額度、日期及網路。'}
 }
 for(let i=1;i<=30;i++)$('gap').add(new Option(i+' 分鐘',i))
 $('gap').value=localStorage.gap||5
 $('form').onsubmit=e=>{e.preventDefault();query()}
-$('form').oninput=()=>{seq++;$('list').textContent=$('tabs').textContent='';$('status').textContent='條件已變更，請重新查詢。'}
+$('form').oninput=$('form').onchange=()=>{fields();seq++;$('list').textContent=$('tabs').textContent=$('status').textContent=''}
 $('swap').onclick=()=>{rev=!rev;direction();$('form').requestSubmit()}
 $('now').onclick=()=>{current();query()}
 current();direction();query()
